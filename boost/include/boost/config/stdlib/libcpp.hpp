@@ -168,6 +168,15 @@
 #  define BOOST_NO_CXX14_HDR_SHARED_MUTEX
 #endif
 
+#if _LIBCPP_VERSION >= 15000
+//
+// Unary function is now deprecated in C++11 and later:
+//
+#if __cplusplus >= 201103L
+#define BOOST_NO_CXX98_FUNCTION_BASE
+#endif
+#endif
+
 #if defined(_LIBCPP_VERSION) && _LIBCPP_VERSION >= 15000
 //
 // Unary function is now deprecated in C++11 and later:
