@@ -13,6 +13,8 @@
 #include <sycl/detail/common.hpp>
 #include <sycl/detail/export.hpp>
 #include <sycl/detail/info_desc_helpers.hpp>
+#include <sycl/detail/owner_less_base.hpp>
+#include <sycl/ext/oneapi/weak_object_base.hpp>
 #include <sycl/info/info_desc.hpp>
 #include <sycl/stl.hpp>
 
@@ -35,7 +37,7 @@ class event_impl;
 /// kernels and signaling barriers.
 ///
 /// \ingroup sycl_api
-class __SYCL_EXPORT event {
+class __SYCL_EXPORT event : public detail::OwnerLessBase<event> {
 public:
   /// Constructs a ready SYCL event.
   ///
@@ -64,16 +66,11 @@ public:
 
   bool operator!=(const event &rhs) const;
 
-  /// Returns a valid OpenCL event interoperability handle.
-  ///
-  /// \return a valid instance of OpenCL cl_event.
-#ifdef __SYCL_INTERNAL_API
-  cl_event get() const;
-#endif
-
   /// Checks if this event is a SYCL host event.
   ///
   /// \return true if this event is a SYCL host event.
+  __SYCL2020_DEPRECATED(
+      "is_host() is deprecated as the host device is no longer supported.")
   bool is_host() const;
 
   /// Return the list of events that this event waits for.

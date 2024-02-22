@@ -25,6 +25,18 @@ namespace sycl {
 __SYCL_INLINE_VER_NAMESPACE(_V1) {
 namespace detail {
 
+// The check for output iterator is commented out as it blocks set_final_data
+// with void * argument to be used.
+// TODO: Align these checks with the SYCL specification when the behaviour
+// with void * is clarified.
+template <typename DataT>
+using EnableIfOutputPointerT = std::enable_if_t<
+    /*is_output_iterator<DataT>::value &&*/ std::is_pointer<DataT>::value>;
+
+template <typename DataT>
+using EnableIfOutputIteratorT = std::enable_if_t<
+    /*is_output_iterator<DataT>::value &&*/ !std::is_pointer<DataT>::value>;
+
 #if !defined(NDEBUG) && (_MSC_VER > 1929 || __has_builtin(__builtin_FILE))
 #define __CODELOC_FILE_NAME __builtin_FILE()
 #else
@@ -209,6 +221,14 @@ static inline std::string codeToString(pi_int32 code) {
   __SYCL_REPORT_ERR_TO_EXC_THROW_VIA_ERRC(X, ERRC)
 #endif
 
+// Helper for enabling empty-base optimizations on MSVC.
+// TODO: Remove this when MSVC has this optimization enabled by default.
+#ifdef _MSC_VER
+#define __SYCL_EBO __declspec(empty_bases)
+#else
+#define __SYCL_EBO
+#endif
+
 namespace sycl {
 __SYCL_INLINE_VER_NAMESPACE(_V1) {
 namespace detail {
@@ -226,6 +246,7 @@ namespace detail {
 //   template <class T>
 //   friend decltype(T::impl) detail::getSyclObjImpl(const T &SyclObject);
 template <class Obj> decltype(Obj::impl) getSyclObjImpl(const Obj &SyclObject) {
+  assert(SyclObject.impl && "every constructor should create an impl");
   return SyclObject.impl;
 }
 
@@ -378,6 +399,21 @@ template <typename T> struct InlineVariableHelper {
 };
 
 template <typename T> constexpr T InlineVariableHelper<T>::value;
+
+// The function extends or truncates number of dimensions of objects of id
+// or ranges classes. When extending the new values are filled with
+// DefaultValue, truncation just removes extra values.
+template <int NewDim, int DefaultValue, template <int> class T, int OldDim>
+static T<NewDim> convertToArrayOfN(T<OldDim> OldObj) {
+  T<NewDim> NewObj = detail::InitializedVal<NewDim, T>::template get<0>();
+  const int CopyDims = NewDim > OldDim ? OldDim : NewDim;
+  for (int I = 0; I < CopyDims; ++I)
+    NewObj[I] = OldObj[I];
+  for (int I = CopyDims; I < NewDim; ++I)
+    NewObj[I] = DefaultValue;
+  return NewObj;
+}
+
 } // namespace detail
 } // __SYCL_INLINE_VER_NAMESPACE(_V1)
 } // namespace sycl

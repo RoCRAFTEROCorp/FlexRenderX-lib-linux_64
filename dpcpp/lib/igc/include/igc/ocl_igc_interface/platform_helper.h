@@ -34,6 +34,17 @@ inline void PopulateInterfaceWith(IGC::Platform<Ver> &dst,
   COPY_VAL(RevId_PCH, usRevId_PCH);
   COPY_VAL_E(GTType);
 }
+
+template <typename SrcStructT>
+inline void PopulateInterfaceWith(IGC::Platform<2>& dst,
+                                  const SrcStructT& src) {
+  PopulateInterfaceWith<1>(dst, src);
+  // Below COPY_VALs are not valid. NEO will populate *BlockID values
+  // by calling the setters directly
+  // COPY_VAL(RenderBlockID, sRenderBlockID.Value);
+  // COPY_VAL(MediaBlockID, sMediaBlockID.Value);
+  // COPY_VAL(DisplayBlockID, sDisplayBlockID.Value);
+}
 }
 
 namespace GtSysInfoHelper {

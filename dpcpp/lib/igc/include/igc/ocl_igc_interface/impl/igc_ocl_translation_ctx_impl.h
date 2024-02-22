@@ -26,6 +26,8 @@ SPDX-License-Identifier: MIT
 #include "cif/macros/enable.h"
 #include <spirv-tools/libspirv.h>
 
+#include "Compiler/CISACodeGen/OpenCLKernelCodeGen.hpp"
+
 namespace TC{
 
 // Taken from dllInterfaceCompute
@@ -66,6 +68,11 @@ bool TranslateBuildVC(
   const IGC::CPlatform &platform,
   float profilingTimerResolution,
   const ShaderHash& inputShHash);
+
+void RebuildGlobalAnnotations(
+  IGC::OpenCLProgramContext& oclContext,
+  llvm::Module* pKernelModule
+);
 
 bool ReadSpecConstantsFromSPIRV(
     std::istream &IS,
@@ -311,39 +318,61 @@ CIF_DECLARE_INTERFACE_PIMPL(IgcOclTranslationCtx) : CIF::PimplBase
         }
 
         bool success = false;
-        if (this->inType == CodeType::elf)
+        try
         {
-            // Handle TB_DATA_FORMAT_ELF input as a result of a call to
-            // clLinkLibrary(). There are two possible scenarios, link input
-            // to form a new library (BC module) or link input to form an
-            // executable.
-
-            // First, link input modules together
-            CDriverInfo dummyDriverInfo;
-            IGC::OpenCLProgramContext oclContextTemp(oclLayout, igcPlatform, &inputArgs, dummyDriverInfo, nullptr, false);
-            IGC::Debug::RegisterComputeErrHandlers(*oclContextTemp.getLLVMContext());
-            success = TC::ProcessElfInput(
-                inputArgs, output, oclContextTemp, platform,
-                toLegacyFormat(this->outType),
-                this->globalState.MiscOptions.ProfilingTimerResolution);
-        }else
-        {
-            if ((this->inType == CodeType::llvmLl) ||
-                (this->inType == CodeType::spirV) ||
-                (this->inType == CodeType::llvmBc))
+            if (this->inType == CodeType::elf)
             {
-                TC::TB_DATA_FORMAT inFormatLegacy = toLegacyFormat(this->inType);
-                success = TC::TranslateBuild(
-                    &inputArgs,
-                    &output,
-                    inFormatLegacy,
-                    igcPlatform,
+                // Handle TB_DATA_FORMAT_ELF input as a result of a call to
+                // clLinkLibrary(). There are two possible scenarios, link input
+                // to form a new library (BC module) or link input to form an
+                // executable.
+
+                // First, link input modules together
+                CDriverInfo dummyDriverInfo;
+                IGC::OpenCLProgramContext oclContextTemp(oclLayout, igcPlatform, &inputArgs, dummyDriverInfo, nullptr, false);
+                IGC::Debug::RegisterComputeErrHandlers(*oclContextTemp.getLLVMContext());
+                success = TC::ProcessElfInput(
+                    inputArgs, output, oclContextTemp, platform,
+                    toLegacyFormat(this->outType),
                     this->globalState.MiscOptions.ProfilingTimerResolution);
             }
             else
             {
-                outputInterface->GetImpl()->SetError(TranslationErrorType::UnhandledInput, "Unhandled inType");
-                success = false;
+                if ((this->inType == CodeType::llvmLl) ||
+                    (this->inType == CodeType::spirV) ||
+                    (this->inType == CodeType::llvmBc))
+                {
+                    TC::TB_DATA_FORMAT inFormatLegacy = toLegacyFormat(this->inType);
+                    success = TC::TranslateBuild(
+                        &inputArgs,
+                        &output,
+                        inFormatLegacy,
+                        igcPlatform,
+                        this->globalState.MiscOptions.ProfilingTimerResolution);
+                }
+                else
+                {
+                    outputInterface->GetImpl()->SetError(TranslationErrorType::UnhandledInput, "Unhandled inType");
+                    success = false;
+                }
+            }
+        }
+        catch (std::exception& e)
+        {
+            success = false;
+            if (output.ErrorStringSize == 0 && output.pErrorString == nullptr)
+            {
+                std::string msg = "IGC: ";
+                msg += e.what();
+                outputInterface->GetImpl()->SetError(TranslationErrorType::FailedCompilation, msg.c_str());
+            }
+        }
+        catch (...)
+        {
+            success = false;
+            if (output.ErrorStringSize == 0 && output.pErrorString == nullptr)
+            {
+                outputInterface->GetImpl()->SetError(TranslationErrorType::FailedCompilation, "IGC: Internal Compiler Error");
             }
         }
 
@@ -367,6 +396,38 @@ CIF_DECLARE_INTERFACE_PIMPL(IgcOclTranslationCtx) : CIF::PimplBase
         return outputInterface.release();
     }
 
+    OclTranslationOutputBase* GetErrorOutput(CIF::Version_t outVersion, unsigned int code) const
+    {
+        auto outputInterface = CIF::RAII::UPtr(CIF::InterfaceCreator<OclTranslationOutput>::CreateInterfaceVer(outVersion, this->outType));
+        if (outputInterface == nullptr) {
+            return nullptr; // OOM
+        }
+        const char* outputMessage;
+        switch (code) {
+#if defined(WIN32)
+        case EXCEPTION_ACCESS_VIOLATION:
+            outputMessage = "IGC: Internal Compiler Error: Access violation";
+            break;
+        case EXCEPTION_DATATYPE_MISALIGNMENT:
+            outputMessage = "IGC: Internal Compiler Error: Datatype misalignement";
+            break;
+        case EXCEPTION_FLT_DIVIDE_BY_ZERO:
+        case EXCEPTION_INT_DIVIDE_BY_ZERO:
+            outputMessage = "IGC: Internal Compiler Error: Divide by zero";
+            break;
+        case EXCEPTION_STACK_OVERFLOW:
+            outputMessage = "IGC: Internal Compiler Error: Stack overflow";
+            break;
+#endif
+        default:
+            outputMessage = "IGC: Internal Compiler Error: Signal caught";
+        }
+        if (outputInterface->GetImpl()->SetError(TranslationErrorType::Internal, outputMessage)) {
+            return outputInterface.release();
+        }
+        return nullptr;
+    }
+
 protected:
     CIF_PIMPL(IgcOclDeviceCtx) &globalState;
     CodeType::CodeType_t inType;
@@ -378,3 +439,27 @@ CIF_DEFINE_INTERFACE_TO_PIMPL_FORWARDING_CTOR_DTOR(IgcOclTranslationCtx);
 }
 
 #include "cif/macros/disable.h"
+
+#if defined(NDEBUG)
+#if defined(WIN32)
+int ex_filter(unsigned int code, struct _EXCEPTION_POINTERS* ep);
+
+#define EX_GUARD_BEGIN                                                        \
+__try                                                                         \
+{                                                                             \
+
+#define EX_GUARD_END                                                          \
+}                                                                             \
+__except (ex_filter(GetExceptionCode(), GetExceptionInformation()))           \
+{                                                                             \
+    res = CIF_GET_PIMPL()->GetErrorOutput(outVersion, GetExceptionCode());    \
+}                                                                             \
+
+#else
+#define EX_GUARD_BEGIN
+#define EX_GUARD_END
+#endif
+#else
+#define EX_GUARD_BEGIN
+#define EX_GUARD_END
+#endif
