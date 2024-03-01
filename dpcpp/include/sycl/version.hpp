@@ -6,7 +6,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-#define __SYCL_COMPILER_VERSION 20240207
+#define __SYCL_COMPILER_VERSION 20240228
 #define __LIBSYCL_MAJOR_VERSION 6
 #define __LIBSYCL_MINOR_VERSION 1
 #define __LIBSYCL_PATCH_VERSION 0
