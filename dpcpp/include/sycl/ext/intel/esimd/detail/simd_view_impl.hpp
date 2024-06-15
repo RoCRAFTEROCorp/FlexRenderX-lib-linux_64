@@ -10,12 +10,13 @@
 
 #pragma once
 
+#include <sycl/aspects.hpp>
 #include <sycl/ext/intel/esimd/detail/intrin.hpp>
 #include <sycl/ext/intel/esimd/detail/test_proxy.hpp>
 #include <sycl/ext/intel/esimd/detail/type_format.hpp>
 
 namespace sycl {
-__SYCL_INLINE_VER_NAMESPACE(_V1) {
+inline namespace _V1 {
 namespace ext::intel::esimd::detail {
 
 /// @addtogroup sycl_esimd_core_vectors
@@ -38,7 +39,12 @@ namespace ext::intel::esimd::detail {
 template <typename BaseTy,
           typename RegionTy =
               region1d_t<typename BaseTy::element_type, BaseTy::length, 1>>
+#ifndef __SYCL_DEVICE_ONLY__
 class simd_view_impl {
+#else
+class [[__sycl_detail__::__uses_aspects__(
+    sycl::aspect::ext_intel_esimd)]] simd_view_impl {
+#endif
 public:
   /// The only type which is supposed to extend this one and be used in user
   /// code.
@@ -567,14 +573,14 @@ public:
 
   /// Applies simd_obj_impl::any operation to the target region.
   template <typename T1 = element_type, typename T2 = BaseTy,
-            typename = std::enable_if_t<std::is_integral<T1>::value, T2>>
+            typename = std::enable_if_t<std::is_integral_v<T1>, T2>>
   uint16_t any() {
     return read().any();
   }
 
   /// Applies simd_obj_impl::all operation to the target region.
   template <typename T1 = element_type, typename T2 = BaseTy,
-            typename = std::enable_if_t<std::is_integral<T1>::value, T2>>
+            typename = std::enable_if_t<std::is_integral_v<T1>, T2>>
   uint16_t all() {
     return read().all();
   }
@@ -603,5 +609,5 @@ protected:
 /// @} sycl_esimd_core_vectors
 
 } // namespace ext::intel::esimd::detail
-} // __SYCL_INLINE_VER_NAMESPACE(_V1)
+} // namespace _V1
 } // namespace sycl

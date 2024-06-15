@@ -16,9 +16,12 @@
 //  http://www.boost.org/LICENSE_1_0.txt
 
 #include <sycl/detail/boost/mp11/version.hpp>
+#include <sycl/detail/boost/mp11/detail/mp_value.hpp>
 #include <type_traits>
 #include <cstddef>
 namespace sycl
+{
+inline namespace _V1
 {
 namespace detail
 {
@@ -48,6 +51,7 @@ template<std::size_t N> using mp_size_t = std::integral_constant<std::size_t, N>
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_INTEGRAL_HPP_INCLUDED

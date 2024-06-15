@@ -29,6 +29,8 @@ namespace std
 #endif
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -84,7 +86,7 @@ template<template<class...> class M, class... T, class K> struct mp_map_find_imp
     template<template<class...> class L, class... U> static mp_identity<L<K, U...>> f( mp_identity<L<K, U...>>* );
     static mp_identity<void> f( ... );
 
-    using type = mpmf_unwrap< decltype( f((U*)0) ) >;
+    using type = mpmf_unwrap< decltype( f( static_cast<U*>(0) ) ) >;
 };
 
 } // namespace detail
@@ -94,6 +96,7 @@ template<class M, class K> using mp_map_find = typename detail::mp_map_find_impl
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_MAP_FIND_HPP_INCLUDED

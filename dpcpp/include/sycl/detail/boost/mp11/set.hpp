@@ -25,6 +25,8 @@
 #include <type_traits>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -195,6 +197,7 @@ template<class L, class... S> using mp_set_difference = mp_if< mp_all<mp_is_list
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_SET_HPP_INCLUDED

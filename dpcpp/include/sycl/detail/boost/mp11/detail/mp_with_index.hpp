@@ -36,6 +36,8 @@
 #endif
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -392,6 +394,7 @@ template<class N, class F> inline SYCL_DETAIL_BOOST_MP11_CONSTEXPR14 decltype(st
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_WITH_INDEX_HPP_INCLUDED

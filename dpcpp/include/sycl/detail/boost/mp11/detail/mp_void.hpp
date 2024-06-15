@@ -16,6 +16,8 @@
 //  http://www.boost.org/LICENSE_1_0.txt
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -39,6 +41,7 @@ template<class... T> using mp_void = typename detail::mp_void_impl<T...>::type;
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_VOID_HPP_INCLUDED

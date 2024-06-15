@@ -59,7 +59,6 @@ endif()
 add_library(openpgl::openpgl STATIC IMPORTED)
 
 set_target_properties(openpgl::openpgl PROPERTIES
-  INTERFACE_COMPILE_OPTIONS "\$<\$<CONFIG:RELEASE>:-O3;-Wall;-msse2;-msse4.1>"
   INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include"
   INTERFACE_LINK_LIBRARIES "\$<LINK_ONLY:TBB::tbb>"
 )

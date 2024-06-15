@@ -21,6 +21,8 @@
 #include <sycl/detail/boost/mp11/detail/config.hpp>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -55,6 +57,7 @@ template<class L, class Q> using mp_copy_if_q = mp_copy_if<L, Q::template fn>;
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_COPY_IF_HPP_INCLUDED

@@ -19,6 +19,8 @@
 #include <sycl/detail/boost/mp11/algorithm.hpp>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -167,6 +169,7 @@ template<> struct size_impl<aux::mp11_tag>
 } // namespace mpl
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MPL_COMMON_HPP_INCLUDED

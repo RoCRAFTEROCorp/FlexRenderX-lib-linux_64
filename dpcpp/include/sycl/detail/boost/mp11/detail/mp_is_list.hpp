@@ -18,6 +18,8 @@
 #include <sycl/detail/boost/mp11/integral.hpp>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -46,6 +48,7 @@ template<class L> using mp_is_list = typename detail::mp_is_list_impl<L>::type;
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_IS_LIST_HPP_INCLUDED

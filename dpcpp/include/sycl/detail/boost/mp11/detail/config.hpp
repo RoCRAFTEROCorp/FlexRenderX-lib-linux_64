@@ -45,7 +45,7 @@
 # define SYCL_DETAIL_BOOST_MP11_CUDA (__CUDACC_VER_MAJOR__ * 1000000 + __CUDACC_VER_MINOR__ * 10000 + __CUDACC_VER_BUILD__)
 
 // CUDA (8.0) has no constexpr support in msvc mode:
-# if defined(_MSC_VER) && (BOOST_MP11_CUDA < 9000000)
+# if defined(_MSC_VER) && (SYCL_DETAIL_BOOST_MP11_CUDA < 9000000)
 
 #  define SYCL_DETAIL_BOOST_MP11_NO_CONSTEXPR
 
@@ -112,13 +112,13 @@
 
 // SYCL_DETAIL_BOOST_MP11_HAS_CXX14_CONSTEXPR
 
-#if !defined(BOOST_MP11_NO_CONSTEXPR) && defined(__cpp_constexpr) && __cpp_constexpr >= 201304
+#if !defined(SYCL_DETAIL_BOOST_MP11_NO_CONSTEXPR) && defined(__cpp_constexpr) && __cpp_constexpr >= 201304
 #  define SYCL_DETAIL_BOOST_MP11_HAS_CXX14_CONSTEXPR
 #endif
 
 // SYCL_DETAIL_BOOST_MP11_HAS_FOLD_EXPRESSIONS
 
-#if !defined(BOOST_MP11_HAS_FOLD_EXPRESSIONS) && defined(__cpp_fold_expressions) && __cpp_fold_expressions >= 201603
+#if !defined(SYCL_DETAIL_BOOST_MP11_HAS_FOLD_EXPRESSIONS) && defined(__cpp_fold_expressions) && __cpp_fold_expressions >= 201603
 #  define SYCL_DETAIL_BOOST_MP11_HAS_FOLD_EXPRESSIONS
 #endif
 
@@ -128,6 +128,17 @@
 # if __has_builtin(__type_pack_element)
 #  define SYCL_DETAIL_BOOST_MP11_HAS_TYPE_PACK_ELEMENT
 # endif
+#endif
+
+// SYCL_DETAIL_BOOST_MP11_HAS_TEMPLATE_AUTO
+
+#if defined(__cpp_nontype_template_parameter_auto) && __cpp_nontype_template_parameter_auto >= 201606L
+# define SYCL_DETAIL_BOOST_MP11_HAS_TEMPLATE_AUTO
+#endif
+
+#if SYCL_DETAIL_BOOST_MP11_WORKAROUND( SYCL_DETAIL_BOOST_MP11_MSVC, < 1920 )
+// mp_value<0> is bool, mp_value<-1L> is int, etc
+# undef SYCL_DETAIL_BOOST_MP11_HAS_TEMPLATE_AUTO
 #endif
 
 // SYCL_DETAIL_BOOST_MP11_DEPRECATED(msg)

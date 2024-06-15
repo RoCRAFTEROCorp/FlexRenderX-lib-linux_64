@@ -25,6 +25,8 @@
 #endif
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -37,7 +39,7 @@ template<class T, T... I> struct integer_sequence
 {
 };
 
-#if defined(BOOST_MP11_HAS_MAKE_INTEGER_SEQ)
+#if defined(SYCL_DETAIL_BOOST_MP11_HAS_MAKE_INTEGER_SEQ)
 
 template<class T, T N> using make_integer_sequence = __make_integer_seq<integer_sequence, T, N>;
 
@@ -105,7 +107,7 @@ template<class T, T N> struct make_integer_sequence_impl: iseq_if_c<N == 0, iseq
 // make_integer_sequence
 template<class T, T N> using make_integer_sequence = typename detail::make_integer_sequence_impl<T, N>::type;
 
-#endif // defined(BOOST_MP11_HAS_MAKE_INTEGER_SEQ)
+#endif // defined(SYCL_DETAIL_BOOST_MP11_HAS_MAKE_INTEGER_SEQ)
 
 // index_sequence
 template<std::size_t... I> using index_sequence = integer_sequence<std::size_t, I...>;
@@ -119,6 +121,7 @@ template<class... T> using index_sequence_for = make_integer_sequence<std::size_
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_INTEGER_SEQUENCE_HPP_INCLUDED

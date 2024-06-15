@@ -26,6 +26,8 @@
 #include <type_traits>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -229,6 +231,7 @@ template<class T1, class... T> using mp_max = mp_max_element<mp_list<T1, T...>, 
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_FUNCTION_HPP_INCLUDED

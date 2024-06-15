@@ -19,6 +19,8 @@
 #include <tuple>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -36,6 +38,7 @@ template<class... T> struct sequence_tag<std::tuple<T...>>
 } // namespace mpl
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_MPL_TUPLE_HPP_INCLUDED

@@ -20,6 +20,8 @@
 #include <sycl/detail/boost/mp11/utility.hpp>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -58,6 +60,7 @@ template<class L, class Q> using mp_max_element_q = mp_max_element<L, Q::templat
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_MIN_ELEMENT_HPP_INCLUDED

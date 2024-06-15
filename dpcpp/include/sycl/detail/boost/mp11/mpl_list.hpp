@@ -18,6 +18,8 @@
 #include <sycl/detail/boost/mp11/detail/mpl_common.hpp>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -35,6 +37,7 @@ template<class... T> struct sequence_tag<mp11::mp_list<T...>>
 } // namespace mpl
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_MPL_LIST_HPP_INCLUDED

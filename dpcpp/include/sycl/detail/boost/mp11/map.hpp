@@ -25,6 +25,8 @@
 #include <type_traits>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -126,6 +128,7 @@ template<class M> using mp_is_map = typename detail::mp_is_map_impl<M>::type;
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_MAP_HPP_INCLUDED

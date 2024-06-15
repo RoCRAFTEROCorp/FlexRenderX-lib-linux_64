@@ -30,6 +30,8 @@
 #endif
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -186,6 +188,7 @@ SYCL_DETAIL_BOOST_MP11_CONSTEXPR auto tuple_transform( F const& f, Tp&&... tp )
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #if SYCL_DETAIL_BOOST_MP11_MSVC

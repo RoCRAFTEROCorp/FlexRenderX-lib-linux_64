@@ -18,7 +18,7 @@
 #include <sycl/ext/intel/experimental/esimd/detail/util.hpp>
 
 namespace sycl {
-__SYCL_INLINE_VER_NAMESPACE(_V1) {
+inline namespace _V1 {
 namespace ext::intel::experimental::esimd {
 
 /// @addtogroup sycl_esimd_bitmanip
@@ -406,82 +406,160 @@ ror(T1 src0, T2 src1) {
 /// @addtogroup sycl_esimd_math
 /// @{
 
-// imul
-#ifndef ESIMD_HAS_LONG_LONG
-// use mulh instruction for high half
-template <typename T0, typename T1, typename U, int SZ>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_dword_type<T0>::value &&
-                                      __ESIMD_DNS::is_dword_type<T1>::value &&
-                                      __ESIMD_DNS::is_dword_type<U>::value,
-                                  __ESIMD_NS::simd<T0, SZ>>
-    imul(__ESIMD_NS::simd<T0, SZ> &rmd, __ESIMD_NS::simd<T1, SZ> src0, U src1) {
-  using ComputationTy = __ESIMD_DNS::computation_type_t<decltype(src0), U>;
-  ComputationTy Src0 = src0;
-  ComputationTy Src1 = src1;
-  rmd = Src0 * Src1;
-  if constexpr (std::is_unsigned<T0>::value)
-    return __esimd_umulh(Src0.data(), Src1.data());
-  else
-    return __esimd_smulh(Src0.data(), Src1.data());
+/// Computes the 64-bit result of two 32-bit element vectors \p src0 and
+/// \p src1 multiplication. The result is returned in two separate 32-bit
+/// vectors. The low 32-bit parts of the results are written to the output
+/// parameter \p rmd and the upper parts of the results are returned from
+/// the function.
+template <typename T, typename T0, typename T1, int N>
+__ESIMD_API __ESIMD_NS::simd<T, N> imul_impl(__ESIMD_NS::simd<T, N> &rmd,
+                                             __ESIMD_NS::simd<T0, N> src0,
+                                             __ESIMD_NS::simd<T1, N> src1) {
+  static_assert(__ESIMD_DNS::is_dword_type<T>::value &&
+                    __ESIMD_DNS::is_dword_type<T0>::value &&
+                    __ESIMD_DNS::is_dword_type<T1>::value,
+                "expected 32-bit integer vector operands.");
+  using Comp32T = __ESIMD_DNS::computation_type_t<T0, T1>;
+  auto Src0 = src0.template bit_cast_view<Comp32T>();
+  auto Src1 = src1.template bit_cast_view<Comp32T>();
+
+  // Compute the result using 64-bit multiplication operation.
+  using Comp64T =
+      std::conditional_t<std::is_signed_v<Comp32T>, int64_t, uint64_t>;
+  __ESIMD_NS::simd<Comp64T, N> Product64 = Src0;
+  Product64 *= Src1;
+
+  // Split the 32-bit high and low parts to return them from this function.
+  auto Product32 = Product64.template bit_cast_view<T>();
+  if constexpr (N == 1) {
+    rmd = Product32[0];
+    return Product32[1];
+  } else {
+    rmd = Product32.template select<N, 2>(0);
+    return Product32.template select<N, 2>(1);
+  }
 }
 
-#else
-// imul bdw+ version: use qw=dw*dw multiply.
-// We need to special case SZ==1 to avoid "error: when select size is 1, the
-// stride must also be 1" on the selects.
-template <typename T0, typename T1, typename U, int SZ>
-__ESIMD_API
-    std::enable_if_t<__ESIMD_DNS::is_dword_type<T0>::value &&
-                         __ESIMD_DNS::is_dword_type<T1>::value &&
-                         __ESIMD_DNS::is_dword_type<U>::value && SZ == 1,
-                     __ESIMD_NS::simd<T0, SZ>>
-    imul(__ESIMD_NS::simd<T0, SZ> &rmd, __ESIMD_NS::simd<T1, SZ> src0, U src1) {
-  using ComputationTy =
-      __ESIMD_DNS::computation_type_t<decltype(rmd), long long>;
-  ComputationTy Product = convert<long long>(src0);
-  Product *= src1;
-  rmd = Product.bit_cast_view<T0>().select<1, 1>[0];
-  return Product.bit_cast_view<T0>().select<1, 1>[1];
+/// Computes the 64-bit multiply result of two 32-bit integer vectors \p src0
+/// and \p src1. The result is returned in two separate 32-bit vectors.
+/// The low 32-bit parts of the result are written to the output parameter
+/// \p rmd and the upper parts of the result are returned from the function.
+template <typename T, typename T0, typename T1, int N>
+__ESIMD_API __ESIMD_NS::simd<T, N> imul(__ESIMD_NS::simd<T, N> &rmd,
+                                        __ESIMD_NS::simd<T0, N> src0,
+                                        __ESIMD_NS::simd<T1, N> src1) {
+  return imul_impl<T, T0, T1, N>(rmd, src0, src1);
 }
 
-template <typename T0, typename T1, typename U, int SZ>
-__ESIMD_API
-    std::enable_if_t<__ESIMD_DNS::is_dword_type<T0>::value &&
-                         __ESIMD_DNS::is_dword_type<T1>::value &&
-                         __ESIMD_DNS::is_dword_type<U>::value && SZ != 1,
-                     __ESIMD_NS::simd<T0, SZ>>
-    imul(__ESIMD_NS::simd<T0, SZ> &rmd, __ESIMD_NS::simd<T1, SZ> src0, U src1) {
-  using ComputationTy =
-      __ESIMD_DNS::computation_type_t<decltype(rmd), long long>;
-  ComputationTy Product = convert<long long>(src0);
-  Product *= src1;
-  rmd = Product.bit_cast_view<T0>().select<SZ, 2>(0);
-  return Product.bit_cast_view<T0>().select<SZ, 2>(1);
-}
-#endif
-
-// TODO: document
-template <typename T0, typename T1, typename U, int SZ>
-__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<U>::value,
-                             __ESIMD_NS::simd<T0, SZ>>
-imul(__ESIMD_NS::simd<T0, SZ> &rmd, U src0, __ESIMD_NS::simd<T1, SZ> src1) {
-  return esimd::imul(rmd, src1, src0);
+/// Computes the 64-bit multiply result of 32-bit integer vector \p src0 and
+/// 32-bit integer scalar \p src1. The result is returned in two separate 32-bit
+/// vectors. The low 32-bit parts of the result is written to the output
+/// parameter \p rmd and the upper part of the results is returned from
+/// the function.
+template <typename T, typename T0, typename T1, int N>
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_dword_type<T1>::value,
+                             __ESIMD_NS::simd<T, N>>
+imul(__ESIMD_NS::simd<T, N> &rmd, __ESIMD_NS::simd<T0, N> src0, T1 src1) {
+  __ESIMD_NS::simd<T1, N> Src1V = src1;
+  return esimd::imul_impl<T, T0, T1, N>(rmd, src0, Src1V);
 }
 
-// TODO: document
-template <typename T0, typename T, typename U>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<U>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T0>::value,
-                                  T0>
-    imul(__ESIMD_NS::simd<T0, 1> &rmd, T src0, U src1) {
-  __ESIMD_NS::simd<T, 1> src_0 = src0;
-  __ESIMD_NS::simd<U, 1> src_1 = src1;
-  __ESIMD_NS::simd<T0, 1> res =
-      esimd::imul(rmd, src_0.select_all(), src_1.select_all());
-  return res[0];
+/// Computes the 64-bit multiply result of a scalar 32-bit integer \p src0 and
+/// 32-bit integer vector \p src1. The result is returned in two separate 32-bit
+/// vectors. The low 32-bit parts of the result is written to the output
+/// parameter \p rmd and the upper part of the results is returned from
+/// the function.
+template <typename T, typename T0, typename T1, int N>
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_dword_type<T0>::value,
+                             __ESIMD_NS::simd<T, N>>
+imul(__ESIMD_NS::simd<T, N> &rmd, T0 src0, __ESIMD_NS::simd<T1, N> src1) {
+  __ESIMD_NS::simd<T0, N> Src0V = src0;
+  return esimd::imul_impl<T, T0, T1, N>(rmd, Src0V, src1);
+}
+
+/// Computes the 64-bit multiply result of two scalar 32-bit integer values
+/// \p src0 and \p src1. The result is returned in two separate 32-bit scalars.
+/// The low 32-bit part of the result is written to the output parameter \p rmd
+/// and the upper part of the result is returned from the function.
+template <typename T, typename T0, typename T1>
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_dword_type<T>::value &&
+                                 __ESIMD_DNS::is_dword_type<T0>::value &&
+                                 __ESIMD_DNS::is_dword_type<T1>::value,
+                             T>
+imul(T &rmd, T0 src0, T1 src1) {
+  __ESIMD_NS::simd<T, 1> RmdV = rmd;
+  __ESIMD_NS::simd<T0, 1> Src0V = src0;
+  __ESIMD_NS::simd<T1, 1> Src1V = src1;
+  __ESIMD_NS::simd<T, 1> Res =
+      esimd::imul_impl<T, T0, T1, 1>(RmdV, Src0V, Src1V);
+  rmd = RmdV[0];
+  return Res[0];
+}
+
+template <int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::addc(carry, src0, src1);")
+__ESIMD_API __ESIMD_NS::simd<uint32_t, N> addc(
+    __ESIMD_NS::simd<uint32_t, N> &carry, __ESIMD_NS::simd<uint32_t, N> src0,
+    __ESIMD_NS::simd<uint32_t, N> src1) {
+  return __ESIMD_NS::addc(carry, src0, src1);
+}
+
+template <int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::addc(carry, src0, src1);")
+__ESIMD_API __ESIMD_NS::simd<uint32_t, N> addc(
+    __ESIMD_NS::simd<uint32_t, N> &carry, __ESIMD_NS::simd<uint32_t, N> src0,
+    uint32_t src1) {
+  return __ESIMD_NS::addc(carry, src0, src1);
+}
+
+template <int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::addc(carry, src0, src1);")
+__ESIMD_API __ESIMD_NS::simd<uint32_t, N> addc(
+    __ESIMD_NS::simd<uint32_t, N> &carry, uint32_t src0,
+    __ESIMD_NS::simd<uint32_t, N> src1) {
+  return __ESIMD_NS::addc(carry, src0, src1);
+}
+
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::addc(carry, src0, src1);")
+__ESIMD_API uint32_t addc(uint32_t &carry, uint32_t src0, uint32_t src1) {
+  return __ESIMD_NS::addc(carry, src0, src1);
+}
+
+template <int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::subb(borrow, src0, src1);")
+__ESIMD_API __ESIMD_NS::simd<uint32_t, N> subb(
+    __ESIMD_NS::simd<uint32_t, N> &borrow, __ESIMD_NS::simd<uint32_t, N> src0,
+    __ESIMD_NS::simd<uint32_t, N> src1) {
+  return __ESIMD_NS::subb(borrow, src0, src1);
+}
+
+template <int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::subb(borrow, src0, src1);")
+__ESIMD_API __ESIMD_NS::simd<uint32_t, N> subb(
+    __ESIMD_NS::simd<uint32_t, N> &borrow, __ESIMD_NS::simd<uint32_t, N> src0,
+    uint32_t src1) {
+  return __ESIMD_NS::subb(borrow, src0, src1);
+}
+
+template <int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::subb(borrow, src0, src1);")
+__ESIMD_API __ESIMD_NS::simd<uint32_t, N> subb(
+    __ESIMD_NS::simd<uint32_t, N> &borrow, uint32_t src0,
+    __ESIMD_NS::simd<uint32_t, N> src1) {
+  return __ESIMD_NS::subb(borrow, src0, src1);
+}
+
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::subb(borrow, src0, src1);")
+__ESIMD_API uint32_t subb(uint32_t &borrow, uint32_t src0, uint32_t src1) {
+  return __ESIMD_NS::subb(borrow, src0, src1);
 }
 
 /// Integral quotient (vector version)
@@ -492,10 +570,11 @@ ESIMD_NODEBUG
 /// @param src1 the divisor scalar value.
 /// @return vector of quotient elements.
 template <typename T, int SZ, typename U>
+__SYCL_DEPRECATED("Use: src0 / src1;")
 __ESIMD_API
     std::enable_if_t<std::is_integral<T>::value && std::is_integral<U>::value,
-                     __ESIMD_NS::simd<T, SZ>>
-    quot(__ESIMD_NS::simd<T, SZ> src0, U src1) {
+                     __ESIMD_NS::simd<T, SZ>> quot(__ESIMD_NS::simd<T, SZ> src0,
+                                                   U src1) {
   return src0 / src1;
 }
 
@@ -506,12 +585,12 @@ __ESIMD_API
 /// @param src1 the divisor.
 /// @return quotient value.
 template <typename T0, typename T1>
+__SYCL_DEPRECATED("Use: src0 / src1;")
 __ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
                                  __ESIMD_DNS::is_esimd_scalar<T1>::value &&
                                  std::is_integral<T0>::value &&
                                  std::is_integral<T1>::value,
-                             std::remove_const_t<T0>>
-quot(T0 src0, T1 src1) {
+                             std::remove_const_t<T0>> quot(T0 src0, T1 src1) {
   return src0 / src1;
 }
 
@@ -523,10 +602,11 @@ quot(T0 src0, T1 src1) {
 /// @param src1 the divisor scalar value.
 /// @return vector of elements after applying modulo operation.
 template <typename T, int SZ, typename U>
+__SYCL_DEPRECATED("Use: src0 % src1;")
 __ESIMD_API
     std::enable_if_t<std::is_integral<T>::value && std::is_integral<U>::value,
-                     __ESIMD_NS::simd<T, SZ>>
-    mod(__ESIMD_NS::simd<T, SZ> src0, U src1) {
+                     __ESIMD_NS::simd<T, SZ>> mod(__ESIMD_NS::simd<T, SZ> src0,
+                                                  U src1) {
   return src0 % src1;
 }
 
@@ -537,12 +617,12 @@ __ESIMD_API
 /// @param src1 the divisor.
 /// @return Modulo value.
 template <typename T0, typename T1>
+__SYCL_DEPRECATED("Use: src0 % src1;")
 __ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
                                  __ESIMD_DNS::is_esimd_scalar<T1>::value &&
                                  std::is_integral<T0>::value &&
                                  std::is_integral<T1>::value,
-                             std::remove_const_t<T0>>
-mod(T0 src0, T1 src1) {
+                             std::remove_const_t<T0>> mod(T0 src0, T1 src1) {
   return src0 % src1;
 }
 
@@ -556,11 +636,11 @@ mod(T0 src0, T1 src1) {
 /// @param src1 the divisor scalar value.
 /// @return vector of quotient elements.
 template <typename T, int SZ, typename U>
-__ESIMD_API
-    std::enable_if_t<std::is_integral<T>::value && std::is_integral<U>::value,
-                     __ESIMD_NS::simd<T, SZ>>
-    div(__ESIMD_NS::simd<T, SZ> &remainder, __ESIMD_NS::simd<T, SZ> src0,
-        U src1) {
+__SYCL_DEPRECATED("Use: T res = src0 / src1; T remainder = src0 % src1;")
+__ESIMD_API std::enable_if_t<
+    std::is_integral<T>::value && std::is_integral<U>::value,
+    __ESIMD_NS::simd<T, SZ>> div(__ESIMD_NS::simd<T, SZ> &remainder,
+                                 __ESIMD_NS::simd<T, SZ> src0, U src1) {
   remainder = src0 % src1;
   return src0 / src1;
 }
@@ -575,12 +655,12 @@ __ESIMD_API
 /// @param src1 the divisor input vector.
 /// @return vector of quotient elements.
 template <typename T, int SZ, typename U>
-__ESIMD_API
-    std::enable_if_t<std::is_integral<T>::value && std::is_integral<U>::value &&
-                         __ESIMD_DNS::is_esimd_scalar<U>::value,
-                     __ESIMD_NS::simd<T, SZ>>
-    div(__ESIMD_NS::simd<T, SZ> &remainder, U src0,
-        __ESIMD_NS::simd<T, SZ> src1) {
+__SYCL_DEPRECATED("Use: T res = src0 / src1; T remainder = src0 % src1;")
+__ESIMD_API std::enable_if_t<
+    std::is_integral<T>::value && std::is_integral<U>::value &&
+        __ESIMD_DNS::is_esimd_scalar<U>::value,
+    __ESIMD_NS::simd<T, SZ>> div(__ESIMD_NS::simd<T, SZ> &remainder, U src0,
+                                 __ESIMD_NS::simd<T, SZ> src1) {
   remainder = src0 % src1;
   return src0 / src1;
 }
@@ -595,13 +675,14 @@ __ESIMD_API
 /// @param src1 the divisor scalar value.
 /// @return scalar quotient value.
 template <typename RT, typename T0, typename T1>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<RT>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T0>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T1>::value,
-                                  std::remove_const_t<RT>>
-    div(__ESIMD_NS::simd<std::remove_const_t<RT>, 1> &remainder, T0 src0,
-        T1 src1) {
+__SYCL_DEPRECATED("Use: T res = src0 / src1; T remainder = src0 % src1;")
+__ESIMD_API std::enable_if_t<
+    __ESIMD_DNS::is_esimd_scalar<RT>::value &&
+        __ESIMD_DNS::is_esimd_scalar<T0>::value &&
+        __ESIMD_DNS::is_esimd_scalar<T1>::value,
+    std::remove_const_t<RT>> div(__ESIMD_NS::simd<std::remove_const_t<RT>, 1>
+                                     &remainder,
+                                 T0 src0, T1 src1) {
   remainder[0] = src0 % src1;
   return src0 / src1;
 }
@@ -622,6 +703,7 @@ ESIMD_NODEBUG
 /// @return vector of elements.
 template <typename T0, typename T1, int SZ, typename U,
           class Sat = __ESIMD_NS::saturation_off_tag>
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
 __ESIMD_API __ESIMD_NS::simd<T0, SZ> dp2(__ESIMD_NS::simd<T1, SZ> src0, U src1,
                                          Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
@@ -646,6 +728,7 @@ __ESIMD_API __ESIMD_NS::simd<T0, SZ> dp2(__ESIMD_NS::simd<T1, SZ> src0, U src1,
 /// @return vector of elements.
 template <typename T0, typename T1, int SZ, typename U,
           class Sat = __ESIMD_NS::saturation_off_tag>
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
 __ESIMD_API __ESIMD_NS::simd<T0, SZ> dp3(__ESIMD_NS::simd<T1, SZ> src0, U src1,
                                          Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
@@ -670,6 +753,7 @@ __ESIMD_API __ESIMD_NS::simd<T0, SZ> dp3(__ESIMD_NS::simd<T1, SZ> src0, U src1,
 /// @return vector of elements.
 template <typename T0, typename T1, int SZ, typename U,
           class Sat = __ESIMD_NS::saturation_off_tag>
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
 __ESIMD_API __ESIMD_NS::simd<T0, SZ> dp4(__ESIMD_NS::simd<T1, SZ> src0, U src1,
                                          Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
@@ -694,6 +778,7 @@ __ESIMD_API __ESIMD_NS::simd<T0, SZ> dp4(__ESIMD_NS::simd<T1, SZ> src0, U src1,
 /// @return vector of elements.
 template <typename T0, typename T1, typename U, int SZ,
           class Sat = __ESIMD_NS::saturation_off_tag>
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
 __ESIMD_API __ESIMD_NS::simd<T0, SZ> dph(__ESIMD_NS::simd<T1, SZ> src0, U src1,
                                          Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
@@ -719,6 +804,7 @@ __ESIMD_API __ESIMD_NS::simd<T0, SZ> dph(__ESIMD_NS::simd<T1, SZ> src0, U src1,
 /// @return resulting vector from linear equation operation.
 template <typename RT, typename T1, typename T2, int SZ,
           class Sat = __ESIMD_NS::saturation_off_tag>
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
 __ESIMD_API __ESIMD_NS::simd<RT, SZ> line(__ESIMD_NS::simd<T1, 4> src0,
                                           __ESIMD_NS::simd<T2, SZ> src1,
                                           Sat sat = {}) {
@@ -748,8 +834,10 @@ __ESIMD_API __ESIMD_NS::simd<RT, SZ> line(__ESIMD_NS::simd<T1, 4> src0,
 /// @return resulting vector from linear equation operation.
 template <typename RT, typename T, int SZ,
           class Sat = __ESIMD_NS::saturation_off_tag>
-__ESIMD_API __ESIMD_NS::simd<RT, SZ>
-line(float P, float Q, __ESIMD_NS::simd<T, SZ> src1, Sat sat = {}) {
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API __ESIMD_NS::simd<RT, SZ> line(float P, float Q,
+                                          __ESIMD_NS::simd<T, SZ> src1,
+                                          Sat sat = {}) {
   __ESIMD_NS::simd<float, 4> Src0 = P;
   Src0(3) = Q;
   return esimd::line<RT>(Src0, src1, sat);
@@ -779,13 +867,14 @@ line(float P, float Q, __ESIMD_NS::simd<T, SZ> src1, Sat sat = {}) {
 /// @return vector of elements.
 template <typename T0, typename T1, int SZ, typename U,
           class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG ESIMD_INLINE
-    std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T1>::value &&
-                         std::is_floating_point<T1>::value &&
-                         __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
-                         std::is_floating_point<U>::value,
-                     __ESIMD_NS::simd<T0, SZ>>
-    dp2(__ESIMD_NS::simd<T1, SZ> src0, U src1, Sat sat = {}) {
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API std::enable_if_t<
+    __ESIMD_DNS::is_fp_or_dword_type<T1>::value &&
+        std::is_floating_point<T1>::value &&
+        __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
+        std::is_floating_point<U>::value,
+    __ESIMD_NS::simd<T0, SZ>> dp2(__ESIMD_NS::simd<T1, SZ> src0, U src1,
+                                  Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
 
   __ESIMD_NS::simd<float, SZ> Src1 = src1;
@@ -812,13 +901,14 @@ ESIMD_NODEBUG ESIMD_INLINE
 /// @return vector of elements.
 template <typename T0, typename T1, int SZ, typename U,
           class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG ESIMD_INLINE
-    std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T1>::value &&
-                         std::is_floating_point<T1>::value &&
-                         __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
-                         std::is_floating_point<U>::value,
-                     __ESIMD_NS::simd<T0, SZ>>
-    dp3(__ESIMD_NS::simd<T1, SZ> src0, U src1, Sat sat = {}) {
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API std::enable_if_t<
+    __ESIMD_DNS::is_fp_or_dword_type<T1>::value &&
+        std::is_floating_point<T1>::value &&
+        __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
+        std::is_floating_point<U>::value,
+    __ESIMD_NS::simd<T0, SZ>> dp3(__ESIMD_NS::simd<T1, SZ> src0, U src1,
+                                  Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
 
   __ESIMD_NS::simd<float, SZ> Src1 = src1;
@@ -846,13 +936,14 @@ ESIMD_NODEBUG ESIMD_INLINE
 /// @return vector of elements.
 template <typename T0, typename T1, int SZ, typename U,
           class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG ESIMD_INLINE
-    std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T1>::value &&
-                         std::is_floating_point<T1>::value &&
-                         __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
-                         std::is_floating_point<U>::value,
-                     __ESIMD_NS::simd<T0, SZ>>
-    dp4(__ESIMD_NS::simd<T1, SZ> src0, U src1, Sat sat = {}) {
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API std::enable_if_t<
+    __ESIMD_DNS::is_fp_or_dword_type<T1>::value &&
+        std::is_floating_point<T1>::value &&
+        __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
+        std::is_floating_point<U>::value,
+    __ESIMD_NS::simd<T0, SZ>> dp4(__ESIMD_NS::simd<T1, SZ> src0, U src1,
+                                  Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
 
   __ESIMD_NS::simd<T1, SZ> Src1 = src1;
@@ -881,13 +972,14 @@ ESIMD_NODEBUG ESIMD_INLINE
 /// @return vector of elements.
 template <typename T, typename U, int SZ,
           class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG ESIMD_INLINE
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API
     std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T>::value &&
                          std::is_floating_point<T>::value &&
                          __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
                          std::is_floating_point<U>::value,
-                     __ESIMD_NS::simd<T, SZ>>
-    dph(__ESIMD_NS::simd<T, SZ> src0, U src1, Sat sat = {}) {
+                     __ESIMD_NS::simd<T, SZ>> dph(__ESIMD_NS::simd<T, SZ> src0,
+                                                  U src1, Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
 
   __ESIMD_NS::simd<float, SZ> Src1 = src1;
@@ -914,12 +1006,13 @@ ESIMD_NODEBUG ESIMD_INLINE
 /// values: saturation_on/saturation_off.
 /// @return resulting vector from linear equation operation.
 template <typename T, int SZ, class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T>::value &&
-                                      std::is_floating_point<T>::value,
-                                  __ESIMD_NS::simd<T, SZ>>
-    line(__ESIMD_NS::simd<T, 4> src0, __ESIMD_NS::simd<T, SZ> src1,
-         Sat sat = {}) {
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API
+    std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T>::value &&
+                         std::is_floating_point<T>::value,
+                     __ESIMD_NS::simd<T, SZ>> line(__ESIMD_NS::simd<T, 4> src0,
+                                                   __ESIMD_NS::simd<T, SZ> src1,
+                                                   Sat sat = {}) {
   static_assert(SZ % 4 == 0, "result size is not a multiple of 4");
 
   __ESIMD_NS::simd<T, SZ> Src1 = src1;
@@ -947,11 +1040,13 @@ ESIMD_NODEBUG
 /// values: saturation_on/saturation_off.
 /// @return resulting vector from linear equation operation.
 template <typename T, int SZ, class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T>::value &&
-                                      std::is_floating_point<T>::value,
-                                  __ESIMD_NS::simd<T, SZ>>
-    line(float P, float Q, __ESIMD_NS::simd<T, SZ> src1, Sat sat = {}) {
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API
+    std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T>::value &&
+                         std::is_floating_point<T>::value,
+                     __ESIMD_NS::simd<T, SZ>> line(float P, float Q,
+                                                   __ESIMD_NS::simd<T, SZ> src1,
+                                                   Sat sat = {}) {
   __ESIMD_NS::simd<T, 4> Src0 = P;
   Src0(3) = Q;
   return esimd::line<T>(Src0, src1, sat);
@@ -982,7 +1077,7 @@ template <typename T> __ESIMD_API T frc(T src0) {
   return Result[0];
 }
 
-// lzd
+// lzd - leading zero detection
 template <typename RT, typename T0, int SZ,
           class Sat = __ESIMD_NS::saturation_off_tag>
 __ESIMD_API __ESIMD_NS::simd<RT, SZ> lzd(__ESIMD_NS::simd<T0, SZ> src0,
@@ -993,11 +1088,10 @@ __ESIMD_API __ESIMD_NS::simd<RT, SZ> lzd(__ESIMD_NS::simd<T0, SZ> src0,
 }
 
 template <typename RT, typename T0, class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<RT>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T0>::value,
-                                  std::remove_const_t<RT>>
-    lzd(T0 src0, Sat sat = {}) {
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<RT>::value &&
+                                 __ESIMD_DNS::is_esimd_scalar<T0>::value,
+                             std::remove_const_t<RT>>
+lzd(T0 src0, Sat sat = {}) {
   __ESIMD_NS::simd<T0, 1> Src0 = src0;
   __ESIMD_NS::simd<RT, 1> Result = esimd::lzd<RT>(Src0);
   return Result[0];
@@ -1009,6 +1103,7 @@ ESIMD_NODEBUG
 
 template <int SZ, typename U, typename V,
           class Sat = __ESIMD_NS::saturation_off_tag>
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
 __ESIMD_API __ESIMD_NS::simd<float, SZ> lrp(__ESIMD_NS::simd<float, SZ> src0,
                                             U src1, V src2, Sat sat = {}) {
   static_assert(SZ >= 4 && (SZ & 0x3) == 0,
@@ -1037,13 +1132,15 @@ __ESIMD_API __ESIMD_NS::simd<float, SZ> lrp(__ESIMD_NS::simd<float, SZ> src0,
 // using less efficient implementation.
 template <typename T, int SZ, typename U, typename V,
           class Sat = __ESIMD_NS::saturation_off_tag>
-ESIMD_NODEBUG ESIMD_INLINE
+__SYCL_DEPRECATED("Gen9 specific: use emulation sequence")
+__ESIMD_API
     std::enable_if_t<__ESIMD_DNS::is_fp_or_dword_type<T>::value &&
                          std::is_floating_point<T>::value &&
                          __ESIMD_DNS::is_fp_or_dword_type<U>::value &&
                          std::is_floating_point<U>::value,
-                     __ESIMD_NS::simd<T, SZ>>
-    lrp(__ESIMD_NS::simd<T, SZ> src0, U src1, V src2, Sat sat = {}) {
+                     __ESIMD_NS::simd<T, SZ>> lrp(__ESIMD_NS::simd<T, SZ> src0,
+                                                  U src1, V src2,
+                                                  Sat sat = {}) {
 
   __ESIMD_NS::simd<float, SZ> Src1 = src1;
   __ESIMD_NS::simd<float, SZ> Src2 = src2;
@@ -1070,11 +1167,10 @@ __ESIMD_API __ESIMD_NS::simd<T0, SZ> bf_reverse(__ESIMD_NS::simd<T1, SZ> src0) {
 
 /// bf_reverse
 template <typename T0, typename T1>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T1>::value,
-                                  std::remove_const_t<T0>>
-    bf_reverse(T1 src0) {
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
+                                 __ESIMD_DNS::is_esimd_scalar<T1>::value,
+                             std::remove_const_t<T0>>
+bf_reverse(T1 src0) {
   __ESIMD_NS::simd<T1, 1> Src0 = src0;
   __ESIMD_NS::simd<T0, 1> Result = esimd::bf_reverse<T0>(Src0);
   return Result[0];
@@ -1082,7 +1178,7 @@ ESIMD_NODEBUG
 
 /// bf_insert
 template <typename T0, typename T1, int SZ, typename U, typename V, typename W>
-ESIMD_NODEBUG ESIMD_INLINE
+__ESIMD_API
     std::enable_if_t<std::is_integral<T1>::value, __ESIMD_NS::simd<T0, SZ>>
     bf_insert(U src0, V src1, W src2, __ESIMD_NS::simd<T1, SZ> src3) {
   typedef typename __ESIMD_DNS::dword_type<T1> DT1;
@@ -1098,11 +1194,10 @@ ESIMD_NODEBUG ESIMD_INLINE
 
 /// bf_insert
 template <typename T0, typename T1, typename T2, typename T3, typename T4>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T4>::value,
-                                  std::remove_const_t<T0>>
-    bf_insert(T1 src0, T2 src1, T3 src2, T4 src3) {
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
+                                 __ESIMD_DNS::is_esimd_scalar<T4>::value,
+                             std::remove_const_t<T0>>
+bf_insert(T1 src0, T2 src1, T3 src2, T4 src3) {
   __ESIMD_NS::simd<T4, 1> Src3 = src3;
   __ESIMD_NS::simd<T0, 1> Result = esimd::bf_insert<T0>(src0, src1, src2, Src3);
   return Result[0];
@@ -1110,7 +1205,7 @@ ESIMD_NODEBUG
 
 /// bf_extract
 template <typename T0, typename T1, int SZ, typename U, typename V>
-ESIMD_NODEBUG ESIMD_INLINE
+__ESIMD_API
     std::enable_if_t<std::is_integral<T1>::value, __ESIMD_NS::simd<T0, SZ>>
     bf_extract(U src0, V src1, __ESIMD_NS::simd<T1, SZ> src2) {
   typedef typename __ESIMD_DNS::dword_type<T1> DT1;
@@ -1125,11 +1220,10 @@ ESIMD_NODEBUG ESIMD_INLINE
 
 /// bf_extract
 template <typename T0, typename T1, typename T2, typename T3>
-ESIMD_NODEBUG
-    ESIMD_INLINE std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
-                                      __ESIMD_DNS::is_esimd_scalar<T3>::value,
-                                  std::remove_const_t<T0>>
-    bf_extract(T1 src0, T2 src1, T3 src2) {
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T0>::value &&
+                                 __ESIMD_DNS::is_esimd_scalar<T3>::value,
+                             std::remove_const_t<T0>>
+bf_extract(T1 src0, T2 src1, T3 src2) {
   __ESIMD_NS::simd<T3, 1> Src2 = src2;
   __ESIMD_NS::simd<T0, 1> Result = esimd::bf_extract<T0>(src0, src1, Src2);
   return Result[0];
@@ -1157,8 +1251,7 @@ constexpr double __ESIMD_CONST_PI = 3.1415926535897932384626433832795;
 /// @endcond ESIMD_DETAIL
 
 template <typename T, int SZ>
-ESIMD_NODEBUG ESIMD_INLINE __ESIMD_NS::simd<T, SZ>
-atan(__ESIMD_NS::simd<T, SZ> src0) {
+__ESIMD_API __ESIMD_NS::simd<T, SZ> atan(__ESIMD_NS::simd<T, SZ> src0) {
   static_assert(std::is_floating_point<T>::value,
                 "Floating point argument type is expected.");
   __ESIMD_NS::simd<T, SZ> Src0 = __ESIMD_NS::abs(src0);
@@ -1200,7 +1293,7 @@ template <typename T> __ESIMD_API T atan(T src0) {
 // acos
 
 template <typename T, int SZ>
-ESIMD_NODEBUG ESIMD_INLINE
+__ESIMD_API
     std::enable_if_t<std::is_floating_point<T>::value, __ESIMD_NS::simd<T, SZ>>
     acos(__ESIMD_NS::simd<T, SZ> src0) {
   __ESIMD_NS::simd<T, SZ> Src0 = __ESIMD_NS::abs(src0);
@@ -1238,7 +1331,7 @@ __ESIMD_API std::enable_if_t<std::is_floating_point<T>::value, T> acos(T src0) {
 // asin
 
 template <typename T, int SZ>
-ESIMD_NODEBUG ESIMD_INLINE
+__ESIMD_API
     std::enable_if_t<std::is_floating_point<T>::value, __ESIMD_NS::simd<T, SZ>>
     asin(__ESIMD_NS::simd<T, SZ> src0) {
   __ESIMD_NS::simd_mask<SZ> Neg = src0 < T(0.0);
@@ -1572,149 +1665,73 @@ __ESIMD_NS::simd<T, N> dp4(__ESIMD_NS::simd<T, N> v1,
   return retv;
 }
 
+/// srnd - perform stochastic rounding.
+/// Supported conversions:
+///   float -> half
+/// Available on PVC_XT+
+/// \param src0 the operand to be rounded
+/// \param src1 random number used for rounding
+/// \return the converted value
+template <int N>
+ESIMD_INLINE __ESIMD_NS::simd<sycl::half, N>
+srnd(__ESIMD_NS::simd<float, N> src0, __ESIMD_NS::simd<uint16_t, N> src1) {
+  return __esimd_srnd<N>(src0.data(), src1.data());
+}
+
 /// @} sycl_esimd_math
 
-/// @defgroup sycl_esimd_systolic_array_api Systolic Array APIs.
-/// APIs below are used to implement dot product accumulate systolic functions
-/// @ingroup sycl_esimd
-
-/// @addtogroup sycl_esimd_systolic_array_api
+/// @addtogroup sycl_esimd_logical
 /// @{
-/// DPAS
-/// @param src0 is the source operand that represents accumulator for the dpas
-/// function
-/// @param src1 is the first source perand with data precision type specified
-/// by src1_precision.
-/// @param src2 is the second source operand with data precision type specified
-/// by src2_precision.
-/// @param sat enables/disables the saturation (off by default). Possible
-/// values: saturation_on/saturation_off.
-/// @return the vector value of DPAS computation result.
-template <argument_type src1_precision, argument_type src2_precision,
-          typename T, int systolic_depth, int repeat_count, typename T0,
-          typename T1, typename T2, int N, int N1, int N2,
-          typename Sat = __ESIMD_NS::saturation_off_tag>
-__SYCL_DEPRECATED("use sycl::ext::intel::esimd::native::dpas()")
-__ESIMD_API __ESIMD_NS::simd<T, N> dpas(
-    __ESIMD_NS::simd<T0, N> src0, __ESIMD_NS::simd<T1, N1> src1,
-    __ESIMD_NS::simd<T2, N2> src2,
-    std::enable_if_t<__ESIMD_DNS::is_saturation_tag_v<Sat>, Sat> sat = {}) {
-  auto result =
-      __ESIMD_NS::xmx::dpas<systolic_depth, repeat_count, T, T0, T1, T2,
-                            src1_precision, src2_precision>(src0, src1, src2);
-  if constexpr (std::is_same_v<Sat, __ESIMD_NS::saturation_off_tag>)
-    return result;
-  else
-    return __ESIMD_NS::saturate<T>(result);
+
+/// This enum is used to encode all possible logical operations performed
+/// on the 3 input operands. It is used as a template argument of the bfn()
+/// function.
+/// Example: d = bfn<~bfn_t::x & ~bfn_t::y & ~bfn_t::z>(s0, s1, s2);
+using bfn_t __SYCL_DEPRECATED("Please use sycl::ext::intel::esimd::bfn_t") =
+    __ESIMD_NS::bfn_t;
+
+/// Performs binary function computation with three vector operands.
+/// @tparam FuncControl boolean function control expressed with bfn_t
+/// enum values.
+/// @tparam T type of the input vector element.
+/// @tparam N size of the input vector.
+/// @param s0 First boolean function argument.
+/// @param s1 Second boolean function argument.
+/// @param s2 Third boolean function argument.
+template <bfn_t FuncControl, typename T, int N>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::bfn<FuncControl>(src0, src1, src2);")
+__ESIMD_API std::enable_if_t<std::is_integral_v<T>, __ESIMD_NS::simd<T, N>> bfn(
+    __ESIMD_NS::simd<T, N> src0, __ESIMD_NS::simd<T, N> src1,
+    __ESIMD_NS::simd<T, N> src2) {
+  return __ESIMD_NS::bfn<FuncControl>(src0, src1, src2);
 }
 
-/// DPAS
-/// @param src0 is the source operand that represents accumulator for the dpas
-/// function, which must have the same type as return value
-/// @param src1 is the first source perand with data precision type specified
-/// by src1_precision.
-/// @param src2 is the second source operand with data precision type specified
-/// by src2_precision.
-/// @param sat enables/disables the saturation (off by default). Possible
-/// values: saturation_on/saturation_off.
-/// @return the vector value of DPAS computation result.
-template <argument_type src1_precision, argument_type src2_precision,
-          int systolic_depth, int repeat_count, typename T, typename T1,
-          typename T2, int N, int N1, int N2,
-          typename Sat = __ESIMD_NS::saturation_off_tag>
-__SYCL_DEPRECATED("use sycl::ext::intel::esimd::xmx::dpas()")
-__ESIMD_API __ESIMD_NS::simd<T, N> dpas(
-    __ESIMD_NS::simd<T, N> src0, __ESIMD_NS::simd<T1, N1> src1,
-    __ESIMD_NS::simd<T2, N2> src2,
-    std::enable_if_t<__ESIMD_DNS::is_saturation_tag_v<Sat>, Sat> sat = {}) {
-  return dpas<src1_precision, src2_precision, T, systolic_depth, repeat_count>(
-      src0, src1, src2, sat);
+/// Performs binary function computation with three scalar operands.
+/// @tparam FuncControl boolean function control expressed with bfn_t enum
+/// values.
+/// @tparam T type of the input vector element.
+/// @param s0 First boolean function argument.
+/// @param s1 Second boolean function argument.
+/// @param s2 Third boolean function argument.
+template <bfn_t FuncControl, typename T>
+__SYCL_DEPRECATED(
+    "Please use sycl::ext::intel::esimd::bfn<FuncControl>(src0, src1, src2);")
+__ESIMD_API std::enable_if_t<__ESIMD_DNS::is_esimd_scalar<T>::value &&
+                                 std::is_integral_v<T>,
+                             T> bfn(T src0, T src1, T src2) {
+  return __ESIMD_NS::bfn<FuncControl>(src0, src1, src2);
 }
 
-/// DPAS
-/// @param src1 is the first source perand with data precision type specified
-/// by src1_precision.
-/// @param src2 is the second source operand with data precision type specified
-/// by src2_precision.
-/// @param sat enables/disables the saturation (off by default). Possible
-/// values: saturation_on/saturation_off.
-/// @return the vector value of DPAS computation result.
-template <argument_type src1_precision, argument_type src2_precision,
-          int systolic_depth, int repeat_count, typename T, typename T1,
-          typename T2, int N, int N1, int N2,
-          typename Sat = __ESIMD_NS::saturation_off_tag>
-__SYCL_DEPRECATED("use sycl::ext::intel::esimd::xmx::dpas()")
-__ESIMD_API __ESIMD_NS::simd<T, N> dpas(
-    __ESIMD_NS::simd<T1, N1> src1, __ESIMD_NS::simd<T2, N2> src2,
-    std::enable_if_t<__ESIMD_DNS::is_saturation_tag_v<Sat>, Sat> sat = {}) {
-
-  __ESIMD_NS::simd<T, N> result =
-      __ESIMD_NS::xmx::dpas<systolic_depth, repeat_count, T, T1, T2,
-                            src1_precision, src2_precision>(src1, src2);
-
-  if constexpr (std::is_same_v<Sat, __ESIMD_NS::saturation_off_tag>)
-    return result;
-  else
-    return __ESIMD_NS::saturate<T>(result);
+/// rdtsc - get the value of timestamp counter.
+/// \return the current value of timestamp counter
+ESIMD_INLINE uint64_t rdtsc() {
+  __ESIMD_NS::simd<uint32_t, 4> retv = __esimd_timestamp();
+  return retv.template bit_cast_view<uint64_t>()[0];
 }
 
-/// DPASW
-/// @param src0 is the source operand that represents accumulator for the dpas
-/// function, which must have the same type as return value.
-/// @param src1 is the first source perand with data precision type specified
-/// by src1_precision.
-/// @param src2 is the second source operand with data precision type specified
-/// by src2_precision.
-/// @param sat enables/disables the saturation (off by default). Possible
-/// values: saturation_on/saturation_off.
-/// @return the vector value of DPAS computation result.
-template <argument_type src1_precision, argument_type src2_precision,
-          int systolic_depth, int repeat_count, typename T, typename T1,
-          typename T2, int N, int N1, int N2,
-          typename Sat = __ESIMD_NS::saturation_off_tag>
-__SYCL_DEPRECATED("use sycl::ext::intel::esimd::xmx::dpasw()")
-__ESIMD_API __ESIMD_NS::simd<T, N> dpasw(
-    __ESIMD_NS::simd<T, N> src0, __ESIMD_NS::simd<T1, N1> src1,
-    __ESIMD_NS::simd<T2, N2> src2,
-    std::enable_if_t<__ESIMD_DNS::is_saturation_tag_v<Sat>, Sat> sat = {}) {
-
-  __ESIMD_NS::simd<T, N> result =
-      __ESIMD_NS::xmx::dpasw<systolic_depth, repeat_count, T, T1, T2,
-                             src1_precision, src2_precision>(src0, src1, src2);
-  if constexpr (std::is_same_v<Sat, __ESIMD_NS::saturation_off_tag>)
-    return result;
-  else
-    return __ESIMD_NS::saturate<T>(result);
-}
-
-/// DPASW2
-/// @param src1 is the first source perand with data precision type specified
-/// by src1_precision.
-/// @param src2 is the second source operand with data precision type specified
-/// by src2_precision.
-/// @param sat enables/disables the saturation (off by default). Possible
-/// values: saturation_on/saturation_off.
-/// @return the vector value of DPAS computation result.
-template <argument_type src1_precision, argument_type src2_precision,
-          int systolic_depth, int repeat_count, typename T, typename T1,
-          typename T2, int N, int N1, int N2,
-          typename Sat = __ESIMD_NS::saturation_off_tag>
-__SYCL_DEPRECATED("use sycl::ext::intel::esimd::xmx::dpasw()")
-__ESIMD_API __ESIMD_NS::simd<T, N> dpasw2(
-    __ESIMD_NS::simd<T1, N1> src1, __ESIMD_NS::simd<T2, N2> src2,
-    std::enable_if_t<__ESIMD_DNS::is_saturation_tag_v<Sat>, Sat> sat = {}) {
-
-  __ESIMD_NS::simd<T, N> result =
-      __ESIMD_NS::xmx::dpasw<systolic_depth, repeat_count, T, T1, T2,
-                             src1_precision, src2_precision>(src1, src2);
-
-  if constexpr (std::is_same_v<Sat, __ESIMD_NS::saturation_off_tag>)
-    return result;
-  else
-    return __ESIMD_NS::saturate<T>(result);
-}
-/// @} sycl_esimd_systolic_array_api
+/// @} sycl_esimd_logical
 
 } // namespace ext::intel::experimental::esimd
-} // __SYCL_INLINE_VER_NAMESPACE(_V1)
+} // namespace _V1
 } // namespace sycl

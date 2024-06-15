@@ -19,6 +19,8 @@
 #include <type_traits>
 namespace sycl
 {
+inline namespace _V1
+{
 namespace detail
 {
 namespace boost
@@ -30,7 +32,10 @@ namespace mp11
 namespace detail
 {
 
-#if defined( SYCL_DETAIL_BOOST_MP11_HAS_FOLD_EXPRESSIONS ) && !SYCL_DETAIL_BOOST_MP11_WORKAROUND( SYCL_DETAIL_BOOST_MP11_MSVC, < 1920 )
+#if defined( SYCL_DETAIL_BOOST_MP11_HAS_FOLD_EXPRESSIONS ) && !SYCL_DETAIL_BOOST_MP11_WORKAROUND( SYCL_DETAIL_BOOST_MP11_MSVC, != 0 ) && !SYCL_DETAIL_BOOST_MP11_WORKAROUND( SYCL_DETAIL_BOOST_MP11_CLANG, != 0 )
+
+// msvc fails with parser stack overflow for large sizeof...(T)
+// clang exceeds -fbracket-depth, which defaults to 256
 
 template<class... T> struct mp_plus_impl
 {
@@ -88,6 +93,7 @@ template<class... T> using mp_plus = typename detail::mp_plus_impl<T...>::type;
 } // namespace mp11
 } // namespace boost
 } // namespace detail
+} // namespace _V1
 } // namespace sycl
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_DETAIL_MP_PLUS_HPP_INCLUDED
