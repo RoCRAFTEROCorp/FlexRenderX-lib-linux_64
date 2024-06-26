@@ -1,6 +1,7 @@
 /*
  * Copyright © 2017-2018 Red Hat Inc.
  * Copyright © 2018 Jonas Ådahl
+ * Copyright © 2019 Christian Rauch
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -80,6 +81,7 @@ enum libdecor_window_state {
 	LIBDECOR_WINDOW_STATE_TILED_RIGHT = 1 << 4,
 	LIBDECOR_WINDOW_STATE_TILED_TOP = 1 << 5,
 	LIBDECOR_WINDOW_STATE_TILED_BOTTOM = 1 << 6,
+	LIBDECOR_WINDOW_STATE_SUSPENDED = 1 << 7,
 };
 
 enum libdecor_resize_edge {
@@ -347,6 +349,16 @@ libdecor_frame_translate_coordinate(struct libdecor_frame *frame,
 				    int *frame_y);
 
 /**
+ * Set the min content size.
+ *
+ * This translates roughly to xdg_toplevel_set_min_size().
+ */
+void
+libdecor_frame_set_min_content_size(struct libdecor_frame *frame,
+				    int content_width,
+				    int content_height);
+
+/**
  * Set the max content size.
  *
  * This translates roughly to xdg_toplevel_set_max_size().
@@ -357,14 +369,20 @@ libdecor_frame_set_max_content_size(struct libdecor_frame *frame,
 				    int content_height);
 
 /**
- * Set the min content size.
- *
- * This translates roughly to xdg_toplevel_set_min_size().
+ * Get the min content size.
  */
 void
-libdecor_frame_set_min_content_size(struct libdecor_frame *frame,
-				    int content_width,
-				    int content_height);
+libdecor_frame_get_min_content_size(const struct libdecor_frame *frame,
+				    int *content_width,
+				    int *content_height);
+
+/**
+ * Get the max content size.
+ */
+void
+libdecor_frame_get_max_content_size(const struct libdecor_frame *frame,
+				    int *content_width,
+				    int *content_height);
 
 /**
  * Initiate an interactive resize.
@@ -443,6 +461,10 @@ libdecor_frame_unset_fullscreen(struct libdecor_frame *frame);
  *
  * A window is floating when it's not maximized, tiled, fullscreen, or in any
  * similar way with a fixed size and state.
+ * Note that this function uses the "applied" configuration. If this function
+ * is used in the 'configure' callback, the provided configuration has to be
+ * applied via 'libdecor_frame_commit' first, before it will reflect the current
+ * window state from the provided configuration.
  */
 bool
 libdecor_frame_is_floating(struct libdecor_frame *frame);
