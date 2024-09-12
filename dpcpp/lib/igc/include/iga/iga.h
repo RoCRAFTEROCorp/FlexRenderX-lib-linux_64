@@ -12,8 +12,6 @@ SPDX-License-Identifier: MIT
 #ifndef IGA_H
 #define IGA_H
 
-#include "iga_types_swsb.hpp"
-
 #include <stddef.h>
 #include <stdint.h>
 #ifdef _WIN32
@@ -102,6 +100,8 @@ typedef enum {
   IGA_XE_HP = XE_VER(1, 1),
   IGA_XE_HPG = XE_VER(1, 2),
   IGA_XE_HPC = XE_VER(1, 4)
+  ,
+  IGA_XE2 = XE_VER(2, 0)
 
   // DEPRECATED
   // Preserve the old values to maintain the binary compatibility
@@ -183,8 +183,6 @@ typedef struct {
   size_t cb; /* set to sizeof(iga_context_options_t) */
   iga_gen_t gen;
 } iga_context_options_t;
-/* this is an ugly wart, cb should have been uint32_t *
- * TODO: change this in IGA 2.0 and break binary compatibility there*/
 
 /*
  * This macro initializes options to the context.
@@ -257,7 +255,7 @@ typedef struct {
    * Force the swsb_encode_mode.  If not given (SWSBInvalidMode),
    * then encode mode will be derived from platform.
    */
-  iga::SWSB_ENCODE_MODE swsb_encode_mode;
+  uint32_t swsb_encode_mode; /* use iga::SWSB_ENCODE_MODE */
 } iga_assemble_options_t;
 
 /* detects screwups where someone adds a field and the compiler pads
@@ -320,7 +318,7 @@ static_assert(sizeof(iga_assemble_options_t) == 8 * 4,
         0,                                          /* reserved */             \
         0,                                          /* reserved */             \
         16,                                         /* sbid_count */           \
-        iga::SWSB_ENCODE_MODE::SWSBInvalidMode                                 \
+        0,                                          /* SWSBInvalidMode */      \
   }
 
 /*

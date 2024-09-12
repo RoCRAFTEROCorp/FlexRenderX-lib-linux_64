@@ -44,6 +44,8 @@ enum class Platform {
   XE_HP = IGA_XE_HP,
   XE_HPG = IGA_XE_HPG,
   XE_HPC = IGA_XE_HPC
+  ,
+  XE2 = IGA_XE2
 };
 
 struct PlatformInfo {
@@ -104,6 +106,8 @@ public:
   Context(Platform p) : Context(static_cast<iga_gen_t>(p)) {}
   Context(iga_gen_t p) : Context(IGA_CONTEXT_OPTIONS_INIT(p)) {}
   ~Context();
+  Context(const Context&) = delete;
+  Context& operator=(const Context&) = delete;
 
   Platform getPlatform() const { return platform; }
 
@@ -158,8 +162,8 @@ struct SyntaxError : AssembleError {
 // thrown when assembly encounters an encoding error
 // E.g. we cannot compact an instruction
 struct EncodeError : AssembleError {
-  EncodeError(const char *api, std::vector<Diagnostic> errs,
-              const std::string src)
+  EncodeError(const char *api, const std::vector<Diagnostic>& errs,
+              const std::string& src)
       : AssembleError(IGA_ENCODE_ERROR, api, errs, src) {}
 };
 
@@ -249,7 +253,7 @@ static inline std::vector<PlatformInfo> QueryPlatforms() {
     auto &pi = pis.back();
     pi.platform = static_cast<igax::Platform>(gens[piIx]);
     pi.suffix = suffix;
-    pi.names = names;
+    pi.names = std::move(names);
   }
   //
   return pis;

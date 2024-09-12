@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020-2023 Intel Corporation
+ * Copyright (C) 2020-2024 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -13,11 +13,18 @@
 
 #include <cstdint>
 
+typedef int (*pOclocInvoke)(
+    unsigned int numArgs, const char *argv[],
+    const uint32_t numSources, const uint8_t **dataSources, const uint64_t *lenSources, const char **nameSources,
+    const uint32_t numInputHeaders, const uint8_t **dataInputHeaders, const uint64_t *lenInputHeaders, const char **nameInputHeaders,
+    uint32_t *numOutputs, uint8_t ***dataOutputs, uint64_t **lenOutputs, char ***nameOutputs);
+
 #ifndef OCLOC_MAKE_VERSION
 /// Generates ocloc API versions
 #define OCLOC_MAKE_VERSION(_major, _minor) ((_major << 16) | (_minor & 0x0000ffff))
 #endif // OCLOC_MAKE_VERSION
 
+// NOLINTBEGIN(readability-identifier-naming)
 typedef enum _ocloc_version_t {
     OCLOC_VERSION_1_0 = OCLOC_MAKE_VERSION(1, 0),     ///< version 1.0
     OCLOC_VERSION_CURRENT = OCLOC_MAKE_VERSION(1, 0), ///< latest known version
@@ -34,6 +41,13 @@ typedef enum _ocloc_error_t {
     OCLOC_INVALID_FILE = -5151,
     OCLOC_COMPILATION_CRASH = -5152,
 } ocloc_error_t;
+
+#define OCLOC_NAME_VERSION_MAX_NAME_SIZE 64
+typedef struct _ocloc_name_version {
+    unsigned int version;
+    char name[OCLOC_NAME_VERSION_MAX_NAME_SIZE];
+} ocloc_name_version;
+// NOLINTEND(readability-identifier-naming)
 
 #ifdef _WIN32
 #define SIGNATURE __declspec(dllexport) int __cdecl
