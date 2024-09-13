@@ -31,8 +31,8 @@ MODLIBS=           $(LOCALMODLIBS) $(BASEMODLIBS)
 VERSION=	3.11
 srcdir=		.
 
-abs_srcdir=	/src/build_linux/deps/build/python/src/external_python
-abs_builddir=	/src/build_linux/deps/build/python/src/external_python
+abs_srcdir=	/src/build_linux/deps_x64/build/python/src/external_python
+abs_builddir=	/src/build_linux/deps_x64/build/python/src/external_python
 
 
 CC=		gcc -pthread
@@ -95,7 +95,7 @@ CONFIGURE_LDFLAGS_NODIST= -fno-semantic-interposition
 # of _bootstrap_python and _freeze_module tools, which don't need LTO.
 CONFIGURE_LDFLAGS_NOLTO=
 CONFIGURE_CPPFLAGS=	-fPIC 
-CONFIGURE_LDFLAGS=	-L/src/build_linux/deps/Release/ffi/lib -L/src/build_linux/deps/Release/sqlite/lib -L/src/build_linux/deps/Release/ssl/lib -L/src/build_linux/deps/Release/ssl/lib64  
+CONFIGURE_LDFLAGS=	-L/src/build_linux/deps_x64/Release/ffi/lib -L/src/build_linux/deps_x64/Release/sqlite/lib -L/src/build_linux/deps_x64/Release/ssl/lib -L/src/build_linux/deps_x64/Release/ssl/lib64  
 # Avoid assigning CFLAGS, LDFLAGS, etc. so users can use them on the
 # command line to append to these values without stomping the pre-set
 # values.
@@ -134,7 +134,7 @@ MULTIARCH=	x86_64-linux-gnu
 MULTIARCH_CPPFLAGS = -DMULTIARCH=\"x86_64-linux-gnu\"
 
 # Install prefix for architecture-independent files
-prefix=		/src/build_linux/deps/Release/python
+prefix=		/src/build_linux/deps_x64/Release/python
 
 # Install prefix for architecture-dependent files
 exec_prefix=	${prefix}
@@ -211,9 +211,9 @@ LIBMPDEC_A= Modules/_decimal/libmpdec/libmpdec.a
 LIBEXPAT_A= Modules/expat/libexpat.a
 
 # OpenSSL options for setup.py so sysconfig can pick up AC_SUBST() vars.
-OPENSSL_INCLUDES=-I/src/build_linux/deps/Release/ssl/include
+OPENSSL_INCLUDES=-I/src/build_linux/deps_x64/Release/ssl/include
 OPENSSL_LIBS=-lssl -lcrypto
-OPENSSL_LDFLAGS=-L/src/build_linux/deps/Release/ssl/lib
+OPENSSL_LDFLAGS=-L/src/build_linux/deps_x64/Release/ssl/lib
 OPENSSL_RPATH=
 
 # Module state, compiler flags and linker flags
@@ -306,30 +306,30 @@ MODULE__DECIMAL_LDFLAGS=-lm $(LIBMPDEC_A)
 MODULE__GDBM_STATE=missing
 MODULE_NIS_STATE=missing
 MODULE__SQLITE3_STATE=yes
-MODULE__SQLITE3_CFLAGS=-I/src/build_linux/deps/Release/sqlite/include  -I$(srcdir)/Modules/_sqlite
-MODULE__SQLITE3_LDFLAGS=-L/src/build_linux/deps/Release/sqlite/lib -lsqlite3 
+MODULE__SQLITE3_CFLAGS=-I/src/build_linux/deps_x64/Release/sqlite/include  -I$(srcdir)/Modules/_sqlite
+MODULE__SQLITE3_LDFLAGS=-L/src/build_linux/deps_x64/Release/sqlite/lib -lsqlite3 
 MODULE__TKINTER_STATE=missing
 MODULE__UUID_STATE=yes
 MODULE__UUID_CFLAGS=-I/usr/include/uuid 
 MODULE__UUID_LDFLAGS=-luuid 
 MODULE_ZLIB_STATE=yes
-MODULE_ZLIB_CFLAGS=-I/src/build_linux/deps/Release/zlib/include
-MODULE_ZLIB_LDFLAGS=/src/build_linux/deps/Release/zlib/lib/libz.a
+MODULE_ZLIB_CFLAGS=-I/src/build_linux/deps_x64/Release/zlib/include
+MODULE_ZLIB_LDFLAGS=/src/build_linux/deps_x64/Release/zlib/lib/libz.a
 MODULE_BINASCII_STATE=yes
-MODULE_BINASCII_CFLAGS=-DUSE_ZLIB_CRC32 -I/src/build_linux/deps/Release/zlib/include
-MODULE_BINASCII_LDFLAGS=/src/build_linux/deps/Release/zlib/lib/libz.a
+MODULE_BINASCII_CFLAGS=-DUSE_ZLIB_CRC32 -I/src/build_linux/deps_x64/Release/zlib/include
+MODULE_BINASCII_LDFLAGS=/src/build_linux/deps_x64/Release/zlib/lib/libz.a
 MODULE__BZ2_STATE=yes
-MODULE__BZ2_CFLAGS=-I/src/build_linux/deps/Release/bzip2/include
-MODULE__BZ2_LDFLAGS=/src/build_linux/deps/Release/bzip2/lib/libbz2.a
+MODULE__BZ2_CFLAGS=-I/src/build_linux/deps_x64/Release/bzip2/include
+MODULE__BZ2_LDFLAGS=/src/build_linux/deps_x64/Release/bzip2/lib/libbz2.a
 MODULE__LZMA_STATE=yes
-MODULE__LZMA_CFLAGS=-I/src/build_linux/deps/Release/lzma/include
-MODULE__LZMA_LDFLAGS=/src/build_linux/deps/Release/lzma/lib/liblzma.a
+MODULE__LZMA_CFLAGS=-I/src/build_linux/deps_x64/Release/lzma/include
+MODULE__LZMA_LDFLAGS=/src/build_linux/deps_x64/Release/lzma/lib/liblzma.a
 MODULE__SSL_STATE=yes
-MODULE__SSL_CFLAGS=-I/src/build_linux/deps/Release/ssl/include
-MODULE__SSL_LDFLAGS=-L/src/build_linux/deps/Release/ssl/lib  -lssl -lcrypto
+MODULE__SSL_CFLAGS=-I/src/build_linux/deps_x64/Release/ssl/include
+MODULE__SSL_LDFLAGS=-L/src/build_linux/deps_x64/Release/ssl/lib  -lssl -lcrypto
 MODULE__HASHLIB_STATE=yes
-MODULE__HASHLIB_CFLAGS=-I/src/build_linux/deps/Release/ssl/include
-MODULE__HASHLIB_LDFLAGS=-L/src/build_linux/deps/Release/ssl/lib   -lcrypto
+MODULE__HASHLIB_CFLAGS=-I/src/build_linux/deps_x64/Release/ssl/include
+MODULE__HASHLIB_LDFLAGS=-L/src/build_linux/deps_x64/Release/ssl/lib   -lcrypto
 MODULE__TESTCAPI_STATE=yes
 MODULE__TESTCLINIC_STATE=yes
 MODULE__TESTINTERNALCAPI_STATE=yes
@@ -353,7 +353,7 @@ EXEMODE=	755
 FILEMODE=	644
 
 # configure script arguments
-CONFIG_ARGS=	 '--prefix=/src/build_linux/deps/Release/python' '--with-openssl=/src/build_linux/deps/Release/ssl' '--enable-optimizations' 'PKG_CONFIG_PATH=/src/build_linux/deps/Release/ffi/lib/pkgconfig:/src/build_linux/deps/Release/sqlite/lib/pkgconfig:/src/build_linux/deps/Release/ssl/lib/pkgconfig:/src/build_linux/deps/Release/ssl/lib64/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/src/build_linux/deps/Release/ffi/lib -L/src/build_linux/deps/Release/sqlite/lib -L/src/build_linux/deps/Release/ssl/lib -L/src/build_linux/deps/Release/ssl/lib64  ' 'CPPFLAGS=-fPIC ' 'ZLIB_CFLAGS=-I/src/build_linux/deps/Release/zlib/include' 'ZLIB_LIBS=/src/build_linux/deps/Release/zlib/lib/libz.a' 'BZIP2_CFLAGS=-I/src/build_linux/deps/Release/bzip2/include' 'BZIP2_LIBS=/src/build_linux/deps/Release/bzip2/lib/libbz2.a' 'LIBLZMA_CFLAGS=-I/src/build_linux/deps/Release/lzma/include' 'LIBLZMA_LIBS=/src/build_linux/deps/Release/lzma/lib/liblzma.a'
+CONFIG_ARGS=	 '--prefix=/src/build_linux/deps_x64/Release/python' '--with-openssl=/src/build_linux/deps_x64/Release/ssl' '--enable-optimizations' 'PKG_CONFIG_PATH=/src/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/src/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/src/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/src/build_linux/deps_x64/Release/ssl/lib64/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/src/build_linux/deps_x64/Release/ffi/lib -L/src/build_linux/deps_x64/Release/sqlite/lib -L/src/build_linux/deps_x64/Release/ssl/lib -L/src/build_linux/deps_x64/Release/ssl/lib64  ' 'CPPFLAGS=-fPIC ' 'ZLIB_CFLAGS=-I/src/build_linux/deps_x64/Release/zlib/include' 'ZLIB_LIBS=/src/build_linux/deps_x64/Release/zlib/lib/libz.a' 'BZIP2_CFLAGS=-I/src/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/src/build_linux/deps_x64/Release/bzip2/lib/libbz2.a' 'LIBLZMA_CFLAGS=-I/src/build_linux/deps_x64/Release/lzma/include' 'LIBLZMA_LIBS=/src/build_linux/deps_x64/Release/lzma/lib/liblzma.a'
 
 
 # Subdirectories with code
@@ -471,7 +471,7 @@ IO_OBJS=	\
 
 ##########################################################################
 
-LIBFFI_INCLUDEDIR=	/src/build_linux/deps/Release/ffi/include
+LIBFFI_INCLUDEDIR=	/src/build_linux/deps_x64/Release/ffi/include
 
 ##########################################################################
 # Parser
@@ -722,11 +722,13 @@ check-clean-src:
 	@if test -n "$(VPATH)" -a \( \
 	    -f "$(srcdir)/$(BUILDPYTHON)" \
 	    -o -f "$(srcdir)/Programs/python.o" \
-	    -o -f "$(srcdir)\Python/frozen_modules/importlib._bootstrap.h" \
+	    -o -f "$(srcdir)/Python/frozen_modules/importlib._bootstrap.h" \
 	\); then \
 		echo "Error: The source directory ($(srcdir)) is not clean" ; \
 		echo "Building Python out of the source tree (in $(abs_builddir)) requires a clean source tree ($(abs_srcdir))" ; \
-		echo "Try to run: make -C \"$(srcdir)\" clean" ; \
+		echo "Build artifacts such as .o files, executables, and Python/frozen_modules/*.h must not exist within $(srcdir)." ; \
+		echo "Try to run:" ; \
+		echo "  (cd \"$(srcdir)\" && make clean || git clean -fdx -e Doc/venv)" ; \
 		exit 1; \
 	fi
 
@@ -2087,6 +2089,9 @@ TESTSUBDIRS=	ctypes/test \
 		test/imghdrdata \
 		test/leakers \
 		test/libregrtest \
+		test/regrtestdata \
+		test/regrtestdata/import_from_tests \
+		test/regrtestdata/import_from_tests/test_regrtest_b \
 		test/sndhdrdata \
 		test/subprocessdata \
 		test/support \
@@ -2094,6 +2099,7 @@ TESTSUBDIRS=	ctypes/test \
 		test/test_capi \
 		test/test_cppext \
 		test/test_dataclasses \
+		test/test_doctest \
 		test/test_email \
 		test/test_email/data \
 		test/test_future_stmt \
@@ -2152,6 +2158,7 @@ TESTSUBDIRS=	ctypes/test \
 		test/test_json \
 		test/test_module \
 		test/test_peg_generator \
+		test/test_pydoc \
 		test/test_sqlite3 \
 		test/test_tomllib \
 		test/test_tomllib/data \
@@ -2186,7 +2193,11 @@ TESTSUBDIRS=	ctypes/test \
 		tkinter/test/test_tkinter \
 		tkinter/test/test_ttk \
 		unittest/test \
-		unittest/test/testmock
+		unittest/test/testmock \
+		test/test_concurrent_futures \
+		test/test_multiprocessing_fork \
+		test/test_multiprocessing_forkserver \
+		test/test_multiprocessing_spawn
 
 TEST_MODULES=yes
 libinstall:	all $(srcdir)/Modules/xxmodule.c
