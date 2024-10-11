@@ -132,7 +132,7 @@ add_library(MaterialXRenderGlsl SHARED IMPORTED)
 set_target_properties(MaterialXRenderGlsl PROPERTIES
   INTERFACE_COMPILE_DEFINITIONS "GLAD_GLAPI_EXPORT"
   INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include"
-  INTERFACE_LINK_LIBRARIES "MaterialXRenderHw;MaterialXGenGlsl;dl;/usr/lib64/libOpenGL.so;/usr/lib64/libGLX.so;/usr/lib64/libSM.so;/usr/lib64/libICE.so;/usr/lib64/libX11.so;/usr/lib64/libXext.so;/usr/lib64/libXt.so"
+  INTERFACE_LINK_LIBRARIES "MaterialXRenderHw;MaterialXGenGlsl;dl;/usr/lib64/libOpenGL.so;/usr/lib64/libGLX.so;/usr/lib64/libGLU.so;/usr/lib64/libSM.so;/usr/lib64/libICE.so;/usr/lib64/libX11.so;/usr/lib64/libXext.so;/usr/lib64/libXt.so"
 )
 
 # Create imported target MaterialXRenderOsl
