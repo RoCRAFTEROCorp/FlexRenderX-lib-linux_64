@@ -18,6 +18,11 @@
 #include <sycl/detail/boost/mp11/algorithm.hpp>
 #include <sycl/detail/boost/mp11/utility.hpp>
 #include <cstddef>
+
+#if defined(_MSC_VER) || defined(__GNUC__)
+# pragma push_macro( "I" )
+# undef I
+#endif
 namespace sycl
 {
 inline namespace _V1
@@ -122,5 +127,9 @@ template<class Q, class... T> using mp_bind_q = mp_bind<Q::template fn, T...>;
 } // namespace detail
 } // namespace _V1
 } // namespace sycl
+
+#if defined(_MSC_VER) || defined(__GNUC__)
+# pragma pop_macro( "I" )
+#endif
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_BIND_HPP_INCLUDED

@@ -31,8 +31,8 @@ MODLIBS=           $(LOCALMODLIBS) $(BASEMODLIBS)
 VERSION=	3.11
 srcdir=		.
 
-abs_srcdir=	/src/build_linux/deps_x64/build/python/src/external_python
-abs_builddir=	/src/build_linux/deps_x64/build/python/src/external_python
+abs_srcdir=	/home/builder/build_linux/deps_x64/build/python/src/external_python
+abs_builddir=	/home/builder/build_linux/deps_x64/build/python/src/external_python
 
 
 CC=		gcc -pthread
@@ -95,7 +95,7 @@ CONFIGURE_LDFLAGS_NODIST= -fno-semantic-interposition
 # of _bootstrap_python and _freeze_module tools, which don't need LTO.
 CONFIGURE_LDFLAGS_NOLTO=
 CONFIGURE_CPPFLAGS=	-fPIC 
-CONFIGURE_LDFLAGS=	-L/src/build_linux/deps_x64/Release/ffi/lib -L/src/build_linux/deps_x64/Release/sqlite/lib -L/src/build_linux/deps_x64/Release/ssl/lib -L/src/build_linux/deps_x64/Release/ssl/lib64  
+CONFIGURE_LDFLAGS=	-L/home/builder/build_linux/deps_x64/Release/ffi/lib -L/home/builder/build_linux/deps_x64/Release/sqlite/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib64  
 # Avoid assigning CFLAGS, LDFLAGS, etc. so users can use them on the
 # command line to append to these values without stomping the pre-set
 # values.
@@ -134,7 +134,7 @@ MULTIARCH=	x86_64-linux-gnu
 MULTIARCH_CPPFLAGS = -DMULTIARCH=\"x86_64-linux-gnu\"
 
 # Install prefix for architecture-independent files
-prefix=		/src/build_linux/deps_x64/Release/python
+prefix=		/home/builder/build_linux/deps_x64/Release/python
 
 # Install prefix for architecture-dependent files
 exec_prefix=	${prefix}
@@ -211,9 +211,9 @@ LIBMPDEC_A= Modules/_decimal/libmpdec/libmpdec.a
 LIBEXPAT_A= Modules/expat/libexpat.a
 
 # OpenSSL options for setup.py so sysconfig can pick up AC_SUBST() vars.
-OPENSSL_INCLUDES=-I/src/build_linux/deps_x64/Release/ssl/include
+OPENSSL_INCLUDES=-I/home/builder/build_linux/deps_x64/Release/ssl/include
 OPENSSL_LIBS=-lssl -lcrypto
-OPENSSL_LDFLAGS=-L/src/build_linux/deps_x64/Release/ssl/lib
+OPENSSL_LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ssl/lib
 OPENSSL_RPATH=
 
 # Module state, compiler flags and linker flags
@@ -306,30 +306,30 @@ MODULE__DECIMAL_LDFLAGS=-lm $(LIBMPDEC_A)
 MODULE__GDBM_STATE=missing
 MODULE_NIS_STATE=missing
 MODULE__SQLITE3_STATE=yes
-MODULE__SQLITE3_CFLAGS=-I/src/build_linux/deps_x64/Release/sqlite/include  -I$(srcdir)/Modules/_sqlite
-MODULE__SQLITE3_LDFLAGS=-L/src/build_linux/deps_x64/Release/sqlite/lib -lsqlite3 
+MODULE__SQLITE3_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/sqlite/include  -I$(srcdir)/Modules/_sqlite
+MODULE__SQLITE3_LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/sqlite/lib -lsqlite3 
 MODULE__TKINTER_STATE=missing
 MODULE__UUID_STATE=yes
 MODULE__UUID_CFLAGS=-I/usr/include/uuid 
 MODULE__UUID_LDFLAGS=-luuid 
 MODULE_ZLIB_STATE=yes
-MODULE_ZLIB_CFLAGS=-I/src/build_linux/deps_x64/Release/zlib/include
-MODULE_ZLIB_LDFLAGS=/src/build_linux/deps_x64/Release/zlib/lib/libz.a
+MODULE_ZLIB_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/zlib/include
+MODULE_ZLIB_LDFLAGS=/home/builder/build_linux/deps_x64/Release/zlib/lib/libz.a
 MODULE_BINASCII_STATE=yes
-MODULE_BINASCII_CFLAGS=-DUSE_ZLIB_CRC32 -I/src/build_linux/deps_x64/Release/zlib/include
-MODULE_BINASCII_LDFLAGS=/src/build_linux/deps_x64/Release/zlib/lib/libz.a
+MODULE_BINASCII_CFLAGS=-DUSE_ZLIB_CRC32 -I/home/builder/build_linux/deps_x64/Release/zlib/include
+MODULE_BINASCII_LDFLAGS=/home/builder/build_linux/deps_x64/Release/zlib/lib/libz.a
 MODULE__BZ2_STATE=yes
-MODULE__BZ2_CFLAGS=-I/src/build_linux/deps_x64/Release/bzip2/include
-MODULE__BZ2_LDFLAGS=/src/build_linux/deps_x64/Release/bzip2/lib/libbz2.a
+MODULE__BZ2_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/bzip2/include
+MODULE__BZ2_LDFLAGS=/home/builder/build_linux/deps_x64/Release/bzip2/lib/libbz2.a
 MODULE__LZMA_STATE=yes
-MODULE__LZMA_CFLAGS=-I/src/build_linux/deps_x64/Release/lzma/include
-MODULE__LZMA_LDFLAGS=/src/build_linux/deps_x64/Release/lzma/lib/liblzma.a
+MODULE__LZMA_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/lzma/include
+MODULE__LZMA_LDFLAGS=/home/builder/build_linux/deps_x64/Release/lzma/lib/liblzma.a
 MODULE__SSL_STATE=yes
-MODULE__SSL_CFLAGS=-I/src/build_linux/deps_x64/Release/ssl/include
-MODULE__SSL_LDFLAGS=-L/src/build_linux/deps_x64/Release/ssl/lib  -lssl -lcrypto
+MODULE__SSL_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/ssl/include
+MODULE__SSL_LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ssl/lib  -lssl -lcrypto
 MODULE__HASHLIB_STATE=yes
-MODULE__HASHLIB_CFLAGS=-I/src/build_linux/deps_x64/Release/ssl/include
-MODULE__HASHLIB_LDFLAGS=-L/src/build_linux/deps_x64/Release/ssl/lib   -lcrypto
+MODULE__HASHLIB_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/ssl/include
+MODULE__HASHLIB_LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ssl/lib   -lcrypto
 MODULE__TESTCAPI_STATE=yes
 MODULE__TESTCLINIC_STATE=yes
 MODULE__TESTINTERNALCAPI_STATE=yes
@@ -353,7 +353,7 @@ EXEMODE=	755
 FILEMODE=	644
 
 # configure script arguments
-CONFIG_ARGS=	 '--prefix=/src/build_linux/deps_x64/Release/python' '--with-openssl=/src/build_linux/deps_x64/Release/ssl' '--enable-optimizations' 'PKG_CONFIG_PATH=/src/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/src/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/src/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/src/build_linux/deps_x64/Release/ssl/lib64/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/src/build_linux/deps_x64/Release/ffi/lib -L/src/build_linux/deps_x64/Release/sqlite/lib -L/src/build_linux/deps_x64/Release/ssl/lib -L/src/build_linux/deps_x64/Release/ssl/lib64  ' 'CPPFLAGS=-fPIC ' 'ZLIB_CFLAGS=-I/src/build_linux/deps_x64/Release/zlib/include' 'ZLIB_LIBS=/src/build_linux/deps_x64/Release/zlib/lib/libz.a' 'BZIP2_CFLAGS=-I/src/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/src/build_linux/deps_x64/Release/bzip2/lib/libbz2.a' 'LIBLZMA_CFLAGS=-I/src/build_linux/deps_x64/Release/lzma/include' 'LIBLZMA_LIBS=/src/build_linux/deps_x64/Release/lzma/lib/liblzma.a'
+CONFIG_ARGS=	 '--prefix=/home/builder/build_linux/deps_x64/Release/python' '--with-openssl=/home/builder/build_linux/deps_x64/Release/ssl' '--enable-optimizations' 'PKG_CONFIG_PATH=/home/builder/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib64/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ffi/lib -L/home/builder/build_linux/deps_x64/Release/sqlite/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib64  ' 'CPPFLAGS=-fPIC ' 'ZLIB_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/zlib/include' 'ZLIB_LIBS=/home/builder/build_linux/deps_x64/Release/zlib/lib/libz.a' 'BZIP2_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/home/builder/build_linux/deps_x64/Release/bzip2/lib/libbz2.a' 'LIBLZMA_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/lzma/include' 'LIBLZMA_LIBS=/home/builder/build_linux/deps_x64/Release/lzma/lib/liblzma.a'
 
 
 # Subdirectories with code
@@ -471,7 +471,7 @@ IO_OBJS=	\
 
 ##########################################################################
 
-LIBFFI_INCLUDEDIR=	/src/build_linux/deps_x64/Release/ffi/include
+LIBFFI_INCLUDEDIR=	/home/builder/build_linux/deps_x64/Release/ffi/include
 
 ##########################################################################
 # Parser

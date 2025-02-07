@@ -19,6 +19,11 @@
 #include <sycl/detail/boost/mp11/detail/mp_value.hpp>
 #include <type_traits>
 #include <cstddef>
+
+#if defined(_MSC_VER) || defined(__GNUC__)
+# pragma push_macro( "I" )
+# undef I
+#endif
 namespace sycl
 {
 inline namespace _V1
@@ -53,5 +58,9 @@ template<std::size_t N> using mp_size_t = std::integral_constant<std::size_t, N>
 } // namespace detail
 } // namespace _V1
 } // namespace sycl
+
+#if defined(_MSC_VER) || defined(__GNUC__)
+# pragma pop_macro( "I" )
+#endif
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_INTEGRAL_HPP_INCLUDED

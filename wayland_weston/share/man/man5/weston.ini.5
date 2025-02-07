@@ -100,7 +100,7 @@ section is used to select the startup compositor modules and general options.
 specifies a shell to load (string). This can be used to load your own
 implemented shell or one with Weston as default. Available shells
 in the
-.IR "/src/build_linux/deps_x64/Release/wayland_weston/lib/weston"
+.IR "/home/builder/build_linux/deps_x64/Release/wayland_weston/lib/weston"
 directory are:
 .PP
 .RS 10
@@ -117,7 +117,7 @@ ask Weston to load the XWayland module (boolean).
 .TP 7
 .BI "modules=" cms-colord.so,screen-share.so
 specifies the modules to load (string). Available modules in the
-.IR "/src/build_linux/deps_x64/Release/wayland_weston/lib/weston"
+.IR "/home/builder/build_linux/deps_x64/Release/wayland_weston/lib/weston"
 directory are:
 .PP
 .RS 10
@@ -377,7 +377,7 @@ different shell plugins.
 .PP
 The entries that can appear in this section are:
 .TP 7
-.BI "client=" "/src/build_linux/deps_x64/Release/wayland_weston/libexec/weston-desktop-shell"
+.BI "client=" "/home/builder/build_linux/deps_x64/Release/wayland_weston/libexec/weston-desktop-shell"
 specifies the path for the shell client to run.
 It is possible to pass arguments and environment variables to the program,
 for example, 'ENVFOO=bar ENVBAR=baz /path/to/program --arg anotherarg',
@@ -624,7 +624,7 @@ section with the key
 .\"---------------------------------------------------------------------
 .SH "INPUT-METHOD SECTION"
 .TP 7
-.BI "path=" "/src/build_linux/deps_x64/Release/wayland_weston/libexec/weston-keyboard"
+.BI "path=" "/home/builder/build_linux/deps_x64/Release/wayland_weston/libexec/weston-keyboard"
 sets the path of the on screen keyboard input method (string).
 It is possible to pass arguments and environment variables to the program,
 for example, 'ENVFOO=bar ENVBAR=baz /path/to/program --arg anotherarg',
@@ -696,7 +696,7 @@ sets the path to the xserver to run (string).
 .\"---------------------------------------------------------------------
 .SH "SCREEN-SHARE SECTION"
 .TP 7
-.BI "command=" "/src/build_linux/deps_x64/Release/wayland_weston/bin/weston --backend=rdp \
+.BI "command=" "/home/builder/build_linux/deps_x64/Release/wayland_weston/bin/weston --backend=rdp \
 --shell=fullscreen --no-clients-resize --no-config"
 sets the command to start a fullscreen-shell server for screen sharing (string).
 .TP 7

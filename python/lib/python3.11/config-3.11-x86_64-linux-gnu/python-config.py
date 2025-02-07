@@ -1,4 +1,4 @@
-#!/src/build_linux/deps_x64/Release/python/bin/python3.11
+#!/home/builder/build_linux/deps_x64/Release/python/bin/python3.11
 # -*- python -*-
 
 # Keep this script in sync with python-config.sh.in

@@ -25,6 +25,11 @@
 #include <sycl/detail/boost/mp11/detail/mp_append.hpp>
 #include <sycl/detail/boost/mp11/detail/config.hpp>
 #include <type_traits>
+
+#if defined(_MSC_VER) || defined(__GNUC__)
+# pragma push_macro( "I" )
+# undef I
+#endif
 namespace sycl
 {
 inline namespace _V1
@@ -483,5 +488,9 @@ template<class L, class Q> using mp_transform_third_q = mp_transform_third<L, Q:
 } // namespace detail
 } // namespace _V1
 } // namespace sycl
+
+#if defined(_MSC_VER) || defined(__GNUC__)
+# pragma pop_macro( "I" )
+#endif
 
 #endif // #ifndef SYCL_DETAIL_BOOST_MP11_LIST_HPP_INCLUDED
