@@ -24,6 +24,7 @@
 
 #include <hiprt/hiprt_common.h>
 #include <hiprt/hiprt_vec.h>
+#include <hiprt/hiprt_math.h>
 #include <hiprt/impl/Aabb.h>
 #include <hiprt/impl/BvhNode.h>
 #include <hiprt/impl/Instance.h>
@@ -32,12 +33,11 @@
 #include <hiprt/impl/Transform.h>
 #include <hiprt/impl/Triangle.h>
 #include <hiprt/impl/Geometry.h>
-#include <hiprt/impl/Math.h>
 #include <hiprt/impl/Scene.h>
 #include <hiprt/hiprt_device.h>
 
 #if __gfx1030__ || __gfx1031__ || __gfx1032__ || __gfx1033__ || __gfx1034__ || __gfx1035__ || __gfx1036__ || __gfx1100__ || \
-	__gfx1101__ || __gfx1102__ || __gfx1103__ || __gfx1150__ || __gfx1151__
+	__gfx1101__ || __gfx1102__ || __gfx1103__ || __gfx1150__ || __gfx1151__ || __gfx1200__ || __gfx1201__
 #ifndef __USE_HWI__
 #define __USE_HWI__
 #endif
@@ -72,6 +72,15 @@ HIPRT_DEVICE bool filterFunc(
 
 namespace hiprt
 {
+HIPRT_DEVICE HIPRT_INLINE float3 rcp( const float3 a )
+{
+#if defined( __USE_HWI__ )
+	return float3{ __ocml_native_recip_f32( a.x ), __ocml_native_recip_f32( a.y ), __ocml_native_recip_f32( a.z ) };
+#else
+	return 1.0f / a;
+#endif
+}
+
 template <typename StackEntry, uint32_t StackSize>
 class PrivateStack
 {
@@ -131,7 +140,7 @@ HIPRT_DEVICE GlobalStack<StackEntry, DynamicAssignment>::GlobalStack(
 	m_sharedStackSize				 = sharedStackBuffer.stackSize;
 	if constexpr ( DynamicAssignment )
 	{
-		const uint32_t warpsPerBlock	= hiprt::divideRoundUp( blockDim.x * blockDim.y, Stride );
+		const uint32_t warpsPerBlock	= hiprt::DivideRoundUp( blockDim.x * blockDim.y, Stride );
 		const uint32_t activeWarps		= globalStackBuffer.stackCount >> LogStride;
 		const uint32_t firstThreadIndex = __ffsll( static_cast<unsigned long long>( __ballot( true ) ) ) - 1;
 
@@ -320,12 +329,11 @@ HIPRT_DEVICE bool
 TraversalBase<Stack>::testInternalNode( const hiprtRay& ray, const float3& invD, BoxNode* nodes, uint32_t& nodeIndex )
 {
 #if !defined( __USE_HWI__ )
-	BoxNode node   = nodes[getNodeAddr( nodeIndex )];
-	float3	oxInvD = -ray.origin * invD;
-	float2	s0	   = node.m_box0.intersect( invD, oxInvD, ray.maxT );
-	float2	s1	   = node.m_box1.intersect( invD, oxInvD, ray.maxT );
-	float2	s2	   = node.m_box2.intersect( invD, oxInvD, ray.maxT );
-	float2	s3	   = node.m_box3.intersect( invD, oxInvD, ray.maxT );
+	BoxNode node = nodes[getNodeAddr( nodeIndex )];
+	float2	s0	 = node.m_box0.intersect( ray.origin, invD, ray.maxT );
+	float2	s1	 = node.m_box1.intersect( ray.origin, invD, ray.maxT );
+	float2	s2	 = node.m_box2.intersect( ray.origin, invD, ray.maxT );
+	float2	s3	 = node.m_box3.intersect( ray.origin, invD, ray.maxT );
 
 	uint32_t result[4];
 	result[0] = s0.x <= s0.y ? node.m_childIndex0 : InvalidValue;
@@ -354,9 +362,9 @@ TraversalBase<Stack>::testInternalNode( const hiprtRay& ray, const float3& invD,
 	auto result = __builtin_amdgcn_image_bvh_intersect_ray_l(
 		encodeBaseAddr( nodes, nodeIndex ),
 		ray.maxT,
-		make_float4( ray.origin.x, ray.origin.y, ray.origin.z, ray.origin.z ).data,
-		make_float4( ray.direction.x, ray.direction.y, ray.direction.z, ray.direction.z ).data,
-		make_float4( invD.x, invD.y, invD.z, invD.z ).data,
+		float4{ ray.origin.x, ray.origin.y, ray.origin.z, 0.0f }.data,
+		float4{ ray.direction.x, ray.direction.y, ray.direction.z, 0.0f }.data,
+		float4{ invD.x, invD.y, invD.z, 0.0f }.data,
 		m_descriptor.data );
 #endif
 	if ( m_stack.vacancy() < 3 )
@@ -389,9 +397,9 @@ HIPRT_DEVICE bool TraversalBase<Stack>::testTriangleNode(
 		hit.normal = node.m_triPair.fetchTriangle( leafIndex & 1 ).normal( node.m_flags >> ( ( leafIndex & 1 ) * 8 ) );
 	}
 #else
-	const float4 origin	   = make_float4( ray.origin.x, ray.origin.y, ray.origin.z, 0.0f );
-	const float4 direction = make_float4( ray.direction.x, ray.direction.y, ray.direction.z, 0.0f );
-	const float4 invDir	   = make_float4( invD.x, invD.y, invD.z, 0.0f );
+	const float4 origin	   = float4{ ray.origin.x, ray.origin.y, ray.origin.z, 0.0f };
+	const float4 direction = float4{ ray.direction.x, ray.direction.y, ray.direction.z, 0.0f };
+	const float4 invDir	   = float4{ invD.x, invD.y, invD.z, 0.0f };
 	auto		 result	   = __builtin_amdgcn_image_bvh_intersect_ray_l(
 		   encodeBaseAddr( nodes, leafIndex ), ray.maxT, origin.data, direction.data, invDir.data, m_descriptor.data );
 	float invDenom = __ocml_native_recip_f32( __int_as_float( result[1] ) );
@@ -503,7 +511,7 @@ HIPRT_DEVICE bool GeomTraversal<Stack, PrimitiveNode, TraversalType>::testLeafNo
 	}
 	else
 	{
-		hit.primID = leafAddr;
+		hit.primID = m_primNodes[leafAddr].m_primIndex;
 		hasHit	   = intersectFunc( m_geomType >> 1, m_rayType, m_tableHeader, ray, m_payload, hit );
 		if ( !hasHit ) hit.primID = InvalidValue;
 	}
@@ -514,7 +522,7 @@ template <typename Stack, typename PrimitiveNode, hiprtTraversalType TraversalTy
 HIPRT_DEVICE hiprtHit GeomTraversal<Stack, PrimitiveNode, TraversalType>::getNextHit()
 {
 	hiprtRay ray  = m_ray;
-	float3	 invD = safeInv( m_ray.direction );
+	float3	 invD = rcp( m_ray.direction );
 
 	if constexpr ( TraversalType == hiprtTraversalTerminateAtAnyHit )
 	{
@@ -640,15 +648,15 @@ class SceneTraversal : public TraversalBase<Stack>
 		uint32_t m_instanceId;
 		uint32_t m_instanceIds[MaxInstanceLevels];
 	};
-	InstanceStack&		  m_instanceStack;
-	SceneHeader*		  m_scene;
-	Instance*			  m_instances;
-	uint32_t*			  m_masks;
-	hiprtTransformHeader* m_transforms;
-	Frame*				  m_frames;
-	hiprtRayMask		  m_mask;
-	uint32_t			  m_level;
-	float				  m_time;
+
+	InstanceStack& m_instanceStack;
+	SceneHeader*   m_scene;
+	InstanceNode*  m_instanceNodes;
+	Frame*		   m_frames;
+	hiprtRayMask   m_mask;
+	uint32_t	   m_level;
+	uint32_t	   m_instanceIndex;
+	float		   m_time;
 };
 
 template <typename Stack, typename InstanceStack, hiprtTraversalType TraversalType>
@@ -668,12 +676,11 @@ HIPRT_DEVICE SceneTraversal<Stack, InstanceStack, TraversalType>::SceneTraversal
 {
 	SceneHeader* sceneHeader = reinterpret_cast<SceneHeader*>( scene );
 	m_boxNodes				 = sceneHeader->m_boxNodes;
-	m_instances				 = sceneHeader->m_instances;
-	m_masks					 = sceneHeader->m_masks;
-	m_transforms			 = sceneHeader->m_transforms;
+	m_instanceNodes			 = sceneHeader->m_primNodes;
 	m_frames				 = sceneHeader->m_frames;
 	m_stack.reset();
-	instanceId() = InvalidValue;
+	m_instanceIndex = InvalidValue;
+	instanceId()	= InvalidValue;
 	if constexpr ( !is_same<InstanceStack, hiprtEmptyInstanceStack>::value )
 	{
 		m_instanceStack.reset();
@@ -684,9 +691,20 @@ HIPRT_DEVICE SceneTraversal<Stack, InstanceStack, TraversalType>::SceneTraversal
 template <typename Stack, typename InstanceStack, hiprtTraversalType TraversalType>
 HIPRT_DEVICE void SceneTraversal<Stack, InstanceStack, TraversalType>::transformRay( hiprtRay& ray, float3& invD ) const
 {
-	Transform tr( m_frames + m_transforms[instanceId()].frameIndex, m_transforms[instanceId()].frameCount );
-	ray	 = tr.transformRay( ray, m_time );
-	invD = safeInv( ray.direction );
+	const InstanceNode& instanceNode = m_instanceNodes[m_instanceIndex];
+	if ( instanceNode.m_identity == 0 )
+	{
+		if ( instanceNode.m_static != 0 )
+		{
+			ray = instanceNode.transformRay( ray );
+		}
+		else
+		{
+			Transform tr( m_frames, instanceNode.m_transform.frameIndex, instanceNode.m_transform.frameCount );
+			ray = tr.transformRay( ray, m_time );
+		}
+		invD = rcp( ray.direction );
+	}
 }
 
 template <typename Stack, typename InstanceStack, hiprtTraversalType TraversalType>
@@ -694,7 +712,7 @@ HIPRT_DEVICE void SceneTraversal<Stack, InstanceStack, TraversalType>::restoreRa
 {
 	ray.origin	  = m_ray.origin;
 	ray.direction = m_ray.direction;
-	invD		  = safeInv( m_ray.direction );
+	invD		  = rcp( m_ray.direction );
 }
 
 template <typename Stack, typename InstanceStack, hiprtTraversalType TraversalType>
@@ -754,8 +772,9 @@ HIPRT_DEVICE bool SceneTraversal<Stack, InstanceStack, TraversalType>::testLeafN
 	}
 	else
 	{
-		hit.primID = leafAddr;
-		hasHit	   = intersectFunc( geomType >> 1, m_rayType, m_tableHeader, ray, m_payload, hit );
+		CustomNode* nodes = reinterpret_cast<CustomNode*>( primNodes );
+		hit.primID		  = nodes[leafAddr].m_primIndex;
+		hasHit			  = intersectFunc( geomType >> 1, m_rayType, m_tableHeader, ray, m_payload, hit );
 		if ( !hasHit ) hit.primID = InvalidValue;
 	}
 
@@ -771,16 +790,16 @@ HIPRT_DEVICE hiprtHit SceneTraversal<Stack, InstanceStack, TraversalType>::getNe
 
 	hiprtRay ray = m_ray;
 	float3	 invD;
-	if ( instanceId() == InvalidValue ) invD = safeInv( m_ray.direction );
+	if ( instanceId() == InvalidValue ) invD = rcp( m_ray.direction );
 
 	if constexpr ( TraversalType == hiprtTraversalTerminateAtAnyHit )
 	{
 		if ( instanceId() != InvalidValue )
 		{
 			transformRay( ray, invD );
-			nodes	  = m_instances[instanceId()].m_geometry->m_boxNodes;
-			primNodes = m_instances[instanceId()].m_geometry->m_primNodes;
-			geomType  = m_instances[instanceId()].m_geometry->m_geomType;
+			nodes	  = m_instanceNodes[m_instanceIndex].m_geometry->m_boxNodes;
+			primNodes = m_instanceNodes[m_instanceIndex].m_geometry->m_primNodes;
+			geomType  = m_instanceNodes[m_instanceIndex].m_geometry->m_geomType;
 		}
 	}
 
@@ -822,11 +841,9 @@ HIPRT_DEVICE hiprtHit SceneTraversal<Stack, InstanceStack, TraversalType>::getNe
 											m_scene = reinterpret_cast<SceneHeader*>( instanceEntry.scene );
 											m_level--;
 
-											m_boxNodes	 = m_scene->m_boxNodes;
-											m_instances	 = m_scene->m_instances;
-											m_masks		 = m_scene->m_masks;
-											m_transforms = m_scene->m_transforms;
-											m_frames	 = m_scene->m_frames;
+											m_boxNodes		= m_scene->m_boxNodes;
+											m_instanceNodes = m_scene->m_primNodes;
+											m_frames		= m_scene->m_frames;
 										}
 									}
 									instanceId() = InvalidValue;
@@ -845,8 +862,8 @@ HIPRT_DEVICE hiprtHit SceneTraversal<Stack, InstanceStack, TraversalType>::getNe
 			}
 			else
 			{
-				uint32_t newInstanceId = getNodeAddr( m_nodeIndex );
-				if ( m_masks[newInstanceId] & m_mask )
+				uint32_t newInstanceIndex = getNodeAddr( m_nodeIndex );
+				if ( m_instanceNodes[newInstanceIndex].m_mask & m_mask )
 				{
 					if ( m_stack.vacancy() < 1 )
 					{
@@ -857,31 +874,30 @@ HIPRT_DEVICE hiprtHit SceneTraversal<Stack, InstanceStack, TraversalType>::getNe
 					m_nodeIndex = RootIndex;
 					m_stack.push( InvalidValue );
 
-					instanceId() = newInstanceId;
+					m_instanceIndex = newInstanceIndex;
+					instanceId()	= m_instanceNodes[newInstanceIndex].m_primIndex;
 					transformRay( ray, invD );
 					if constexpr ( !is_same<InstanceStack, hiprtEmptyInstanceStack>::value )
 					{
-						if ( m_instances[instanceId()].m_type == hiprtInstanceTypeScene )
+						if ( m_instanceNodes[m_instanceIndex].m_type == hiprtInstanceTypeScene )
 						{
 							m_instanceStack.push( { m_ray, reinterpret_cast<hiprtScene>( m_scene ) } );
 							m_ray	= ray;
-							m_scene = m_instances[instanceId()].m_scene;
+							m_scene = m_instanceNodes[m_instanceIndex].m_scene;
 							m_level++;
 							instanceId() = InvalidValue;
 
-							m_boxNodes	 = m_scene->m_boxNodes;
-							m_instances	 = m_scene->m_instances;
-							m_masks		 = m_scene->m_masks;
-							m_transforms = m_scene->m_transforms;
-							m_frames	 = m_scene->m_frames;
+							m_boxNodes		= m_scene->m_boxNodes;
+							m_instanceNodes = m_scene->m_primNodes;
+							m_frames		= m_scene->m_frames;
 
 							nodes = m_boxNodes;
 							continue;
 						}
 					}
-					nodes	  = m_instances[instanceId()].m_geometry->m_boxNodes;
-					primNodes = m_instances[instanceId()].m_geometry->m_primNodes;
-					geomType  = m_instances[instanceId()].m_geometry->m_geomType;
+					nodes	  = m_instanceNodes[m_instanceIndex].m_geometry->m_boxNodes;
+					primNodes = m_instanceNodes[m_instanceIndex].m_geometry->m_primNodes;
+					geomType  = m_instanceNodes[m_instanceIndex].m_geometry->m_geomType;
 					continue;
 				}
 			}
@@ -898,11 +914,9 @@ HIPRT_DEVICE hiprtHit SceneTraversal<Stack, InstanceStack, TraversalType>::getNe
 					m_scene								  = reinterpret_cast<SceneHeader*>( instanceEntry.scene );
 					m_level--;
 
-					m_boxNodes	 = m_scene->m_boxNodes;
-					m_instances	 = m_scene->m_instances;
-					m_masks		 = m_scene->m_masks;
-					m_transforms = m_scene->m_transforms;
-					m_frames	 = m_scene->m_frames;
+					m_boxNodes		= m_scene->m_boxNodes;
+					m_instanceNodes = m_scene->m_primNodes;
+					m_frames		= m_scene->m_frames;
 				}
 			}
 			instanceId() = InvalidValue;
@@ -1486,13 +1500,14 @@ HIPRT_DEVICE hiprtTraversalState hiprtSceneTraversalAnyHitCustomStack<hiprtStack
 	return m_impl->getCurrentState();
 }
 
-// tranformation getters
+// transformation getters
 HIPRT_DEVICE hiprtFrameSRT hiprtGetObjectToWorldFrameSRT( hiprtScene scene, uint32_t instanceID, float time )
 {
 	hiprt::SceneHeader* sceneHeader = reinterpret_cast<hiprt::SceneHeader*>( scene );
 	hiprt::Transform	tr(
-		   sceneHeader->m_frames + sceneHeader->m_transforms[instanceID].frameIndex,
-		   sceneHeader->m_transforms[instanceID].frameCount );
+		   sceneHeader->m_frames,
+		   sceneHeader->m_instances[instanceID].m_frameIndex,
+		   sceneHeader->m_instances[instanceID].m_frameCount );
 	hiprt::Frame	frame	 = tr.interpolateFrames( time );
 	hiprt::SRTFrame srtFrame = hiprt::SRTFrame::getSRTFrame( frame );
 	return *reinterpret_cast<hiprtFrameSRT*>( &srtFrame );
@@ -1502,8 +1517,9 @@ HIPRT_DEVICE hiprtFrameSRT hiprtGetWorldToObjectFrameSRT( hiprtScene scene, uint
 {
 	hiprt::SceneHeader* sceneHeader = reinterpret_cast<hiprt::SceneHeader*>( scene );
 	hiprt::Transform	tr(
-		   sceneHeader->m_frames + sceneHeader->m_transforms[instanceID].frameIndex,
-		   sceneHeader->m_transforms[instanceID].frameCount );
+		   sceneHeader->m_frames,
+		   sceneHeader->m_instances[instanceID].m_frameIndex,
+		   sceneHeader->m_instances[instanceID].m_frameCount );
 	hiprt::Frame	frame	 = tr.interpolateFrames( time );
 	hiprt::SRTFrame srtFrame = hiprt::SRTFrame::getSRTFrameInv( frame );
 	return *reinterpret_cast<hiprtFrameSRT*>( &srtFrame );
@@ -1513,8 +1529,9 @@ HIPRT_DEVICE hiprtFrameMatrix hiprtGetObjectToWorldFrameMatrix( hiprtScene scene
 {
 	hiprt::SceneHeader* sceneHeader = reinterpret_cast<hiprt::SceneHeader*>( scene );
 	hiprt::Transform	tr(
-		   sceneHeader->m_frames + sceneHeader->m_transforms[instanceID].frameIndex,
-		   sceneHeader->m_transforms[instanceID].frameCount );
+		   sceneHeader->m_frames,
+		   sceneHeader->m_instances[instanceID].m_frameIndex,
+		   sceneHeader->m_instances[instanceID].m_frameCount );
 	hiprt::Frame	   frame	   = tr.interpolateFrames( time );
 	hiprt::MatrixFrame matrixFrame = hiprt::MatrixFrame::getMatrixFrame( frame );
 	return *reinterpret_cast<hiprtFrameMatrix*>( &matrixFrame );
@@ -1524,8 +1541,9 @@ HIPRT_DEVICE hiprtFrameMatrix hiprtGetWorldToObjectFrameMatrix( hiprtScene scene
 {
 	hiprt::SceneHeader* sceneHeader = reinterpret_cast<hiprt::SceneHeader*>( scene );
 	hiprt::Transform	tr(
-		   sceneHeader->m_frames + sceneHeader->m_transforms[instanceID].frameIndex,
-		   sceneHeader->m_transforms[instanceID].frameCount );
+		   sceneHeader->m_frames,
+		   sceneHeader->m_instances[instanceID].m_frameIndex,
+		   sceneHeader->m_instances[instanceID].m_frameCount );
 	hiprt::Frame	   frame	   = tr.interpolateFrames( time );
 	hiprt::MatrixFrame matrixFrame = hiprt::MatrixFrame::getMatrixFrameInv( frame );
 	return *reinterpret_cast<hiprtFrameMatrix*>( &matrixFrame );
@@ -1533,7 +1551,7 @@ HIPRT_DEVICE hiprtFrameMatrix hiprtGetWorldToObjectFrameMatrix( hiprtScene scene
 
 // very unoptimized (hopefully correct) transform functions
 // it is implemented via the matrix frame (instead of srt) to account for shear
-HIPRT_DEVICE hiprtFloat3 hiprtPointObjectToWorld( hiprtFloat3 point, hiprtScene scene, uint32_t instanceID, float time )
+HIPRT_DEVICE float3 hiprtPointObjectToWorld( float3 point, hiprtScene scene, uint32_t instanceID, float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetObjectToWorldFrameMatrix( scene, instanceID, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1541,7 +1559,7 @@ HIPRT_DEVICE hiprtFloat3 hiprtPointObjectToWorld( hiprtFloat3 point, hiprtScene 
 	return frame.transform( point );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtPointWorldToObject( hiprtFloat3 point, hiprtScene scene, uint32_t instanceID, float time )
+HIPRT_DEVICE float3 hiprtPointWorldToObject( float3 point, hiprtScene scene, uint32_t instanceID, float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetWorldToObjectFrameMatrix( scene, instanceID, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1549,7 +1567,7 @@ HIPRT_DEVICE hiprtFloat3 hiprtPointWorldToObject( hiprtFloat3 point, hiprtScene 
 	return frame.transform( point );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtVectorObjectToWorld( hiprtFloat3 vector, hiprtScene scene, uint32_t instanceID, float time )
+HIPRT_DEVICE float3 hiprtVectorObjectToWorld( float3 vector, hiprtScene scene, uint32_t instanceID, float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetObjectToWorldFrameMatrix( scene, instanceID, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1557,7 +1575,7 @@ HIPRT_DEVICE hiprtFloat3 hiprtVectorObjectToWorld( hiprtFloat3 vector, hiprtScen
 	return frame.transformVector( vector );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtVectorWorldToObject( hiprtFloat3 vector, hiprtScene scene, uint32_t instanceID, float time )
+HIPRT_DEVICE float3 hiprtVectorWorldToObject( float3 vector, hiprtScene scene, uint32_t instanceID, float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetWorldToObjectFrameMatrix( scene, instanceID, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1591,8 +1609,9 @@ hiprtGetObjectToWorldFrameMatrix( hiprtScene scene, const uint32_t ( &instanceID
 {
 	hiprt::SceneHeader* sceneHeader = reinterpret_cast<hiprt::SceneHeader*>( scene );
 	hiprt::Transform	tr(
-		   sceneHeader->m_frames + sceneHeader->m_transforms[instanceIDs[0]].frameIndex,
-		   sceneHeader->m_transforms[instanceIDs[0]].frameCount );
+		   sceneHeader->m_frames,
+		   sceneHeader->m_instances[instanceIDs[0]].m_frameIndex,
+		   sceneHeader->m_instances[instanceIDs[0]].m_frameCount );
 	hiprt::Frame	   frame	   = tr.interpolateFrames( time );
 	hiprt::MatrixFrame matrixFrame = hiprt::MatrixFrame::getMatrixFrame( frame );
 	for ( uint32_t i = 1; i < hiprtMaxInstanceLevels; ++i )
@@ -1600,8 +1619,9 @@ hiprtGetObjectToWorldFrameMatrix( hiprtScene scene, const uint32_t ( &instanceID
 		if ( sceneHeader->m_instances[instanceIDs[i - 1]].m_type != hiprtInstanceTypeScene ) break;
 		sceneHeader = sceneHeader->m_instances[instanceIDs[i - 1]].m_scene;
 		tr			= hiprt::Transform(
-			 sceneHeader->m_frames + sceneHeader->m_transforms[instanceIDs[i]].frameIndex,
-			 sceneHeader->m_transforms[instanceIDs[i]].frameCount );
+			 sceneHeader->m_frames,
+			 sceneHeader->m_instances[instanceIDs[i]].m_frameIndex,
+			 sceneHeader->m_instances[instanceIDs[i]].m_frameCount );
 		frame		= tr.interpolateFrames( time );
 		matrixFrame = hiprt::MatrixFrame::multiply( matrixFrame, hiprt::MatrixFrame::getMatrixFrame( frame ) );
 	}
@@ -1613,8 +1633,9 @@ hiprtGetWorldToObjectFrameMatrix( hiprtScene scene, const uint32_t ( &instanceID
 {
 	hiprt::SceneHeader* sceneHeader = reinterpret_cast<hiprt::SceneHeader*>( scene );
 	hiprt::Transform	tr(
-		   sceneHeader->m_frames + sceneHeader->m_transforms[instanceIDs[0]].frameIndex,
-		   sceneHeader->m_transforms[instanceIDs[0]].frameCount );
+		   sceneHeader->m_frames,
+		   sceneHeader->m_instances[instanceIDs[0]].m_frameIndex,
+		   sceneHeader->m_instances[instanceIDs[0]].m_frameCount );
 	hiprt::Frame	   frame	   = tr.interpolateFrames( time );
 	hiprt::MatrixFrame matrixFrame = hiprt::MatrixFrame::getMatrixFrameInv( frame );
 	for ( uint32_t i = 1; i < hiprtMaxInstanceLevels; ++i )
@@ -1622,16 +1643,17 @@ hiprtGetWorldToObjectFrameMatrix( hiprtScene scene, const uint32_t ( &instanceID
 		if ( sceneHeader->m_instances[instanceIDs[i - 1]].m_type != hiprtInstanceTypeScene ) break;
 		sceneHeader = sceneHeader->m_instances[instanceIDs[i - 1]].m_scene;
 		tr			= hiprt::Transform(
-			 sceneHeader->m_frames + sceneHeader->m_transforms[instanceIDs[i]].frameIndex,
-			 sceneHeader->m_transforms[instanceIDs[i]].frameCount );
+			 sceneHeader->m_frames,
+			 sceneHeader->m_instances[instanceIDs[i]].m_frameIndex,
+			 sceneHeader->m_instances[instanceIDs[i]].m_frameCount );
 		frame		= tr.interpolateFrames( time );
 		matrixFrame = hiprt::MatrixFrame::multiply( hiprt::MatrixFrame::getMatrixFrameInv( frame ), matrixFrame );
 	}
 	return *reinterpret_cast<hiprtFrameMatrix*>( &matrixFrame );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtPointObjectToWorld(
-	hiprtFloat3 point, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
+HIPRT_DEVICE float3
+hiprtPointObjectToWorld( float3 point, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetObjectToWorldFrameMatrix( scene, instanceIDs, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1639,8 +1661,8 @@ HIPRT_DEVICE hiprtFloat3 hiprtPointObjectToWorld(
 	return frame.transform( point );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtPointWorldToObject(
-	hiprtFloat3 point, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
+HIPRT_DEVICE float3
+hiprtPointWorldToObject( float3 point, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetWorldToObjectFrameMatrix( scene, instanceIDs, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1648,8 +1670,8 @@ HIPRT_DEVICE hiprtFloat3 hiprtPointWorldToObject(
 	return frame.transform( point );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtVectorObjectToWorld(
-	hiprtFloat3 vector, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
+HIPRT_DEVICE float3
+hiprtVectorObjectToWorld( float3 vector, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetObjectToWorldFrameMatrix( scene, instanceIDs, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );
@@ -1657,8 +1679,8 @@ HIPRT_DEVICE hiprtFloat3 hiprtVectorObjectToWorld(
 	return frame.transformVector( vector );
 }
 
-HIPRT_DEVICE hiprtFloat3 hiprtVectorWorldToObject(
-	hiprtFloat3 vector, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
+HIPRT_DEVICE float3
+hiprtVectorWorldToObject( float3 vector, hiprtScene scene, const uint32_t ( &instanceIDs )[hiprtMaxInstanceLevels], float time )
 {
 	hiprtFrameMatrix   hiprtMatrix = hiprtGetWorldToObjectFrameMatrix( scene, instanceIDs, time );
 	hiprt::MatrixFrame matrixFrame = *reinterpret_cast<hiprt::MatrixFrame*>( &hiprtMatrix );

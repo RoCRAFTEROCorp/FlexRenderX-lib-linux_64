@@ -148,8 +148,8 @@ void SbvhBuilder::build(
 	float		   alpha			 = spatialSplits ? Alpha : 1.0f;
 	size_t		   maxReferenceCount = alpha * primitives.getCount();
 	Header*		   header			 = storageMemoryArena.allocate<Header>();
-	BoxNode*	   boxNodes			 = storageMemoryArena.allocate<BoxNode>( divideRoundUp( 2 * maxReferenceCount, 3 ) );
-	PrimitiveNode* primNodes		 = storageMemoryArena.allocate<PrimitiveNode>( primitives.getCount() );
+	BoxNode*	   boxNodes			 = storageMemoryArena.allocate<BoxNode>( DivideRoundUp( 2 * maxReferenceCount, 3 ) );
+	PrimitiveNode* primNodes		 = storageMemoryArena.allocate<PrimitiveNode>( maxReferenceCount );
 
 	Aabb*		   box			= temporaryMemoryArena.allocate<Aabb>();
 	Task*		   taskQueue	= temporaryMemoryArena.allocate<Task>( maxReferenceCount );
@@ -183,29 +183,19 @@ void SbvhBuilder::build(
 	// STEP 0: Init data
 	if constexpr ( std::is_same<Header, SceneHeader>::value )
 	{
-		Instance*			  instances	 = storageMemoryArena.allocate<Instance>( primitives.getCount() );
-		uint32_t*			  masks		 = storageMemoryArena.allocate<uint32_t>( primitives.getCount() );
-		hiprtTransformHeader* transforms = storageMemoryArena.allocate<hiprtTransformHeader>( primitives.getCount() );
-		Frame*				  frames	 = storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
+		Instance* instances = storageMemoryArena.allocate<Instance>( primitives.getCount() );
+		Frame*	  frames	= storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
 
 		primitives.setFrames( frames );
 		Kernel initDataKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"InitSceneData_" + containerParam,
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
 		initDataKernel.setArgs(
-			{ storageMemoryArena.getStorageSize(),
-			  primitives,
-			  boxNodes,
-			  primNodes,
-			  instances,
-			  masks,
-			  transforms,
-			  frames,
-			  header } );
-		initDataKernel.launch( primitives.getFrameCount(), stream );
+			{ storageMemoryArena.getStorageSize(), primitives, boxNodes, primNodes, instances, frames, header } );
+		initDataKernel.launch( std::max( primitives.getFrameCount(), primitives.getCount() ), stream );
 	}
 	else
 	{
@@ -214,7 +204,7 @@ void SbvhBuilder::build(
 		const uint32_t primCount	  = pairTriangles ? 0u : primitives.getCount();
 		Kernel		   initDataKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"InitGeomData",
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
@@ -227,7 +217,7 @@ void SbvhBuilder::build(
 	{
 		Kernel singletonConstructionKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"SingletonConstruction_" + containerNodeParam,
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
@@ -241,19 +231,20 @@ void SbvhBuilder::build(
 	{
 		if ( pairTriangles )
 		{
-			int2*  pairIndices		   = reinterpret_cast<int2*>( referenceIndices[1] + maxReferenceCount );
+			uint2* pairIndices = temporaryMemoryArena.allocate<uint2>( primitives.getCount() );
+			checkOro( oroMemsetD8Async( reinterpret_cast<oroDeviceptr>( taskCounter ), 0, sizeof( uint32_t ), stream ) );
 			Kernel pairTrianglesKernel = compiler.getKernel(
 				context,
-				Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+				Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 				"PairTriangles",
 				opts,
 				GET_ARG_LIST( BvhBuilderKernels ) );
-			pairTrianglesKernel.setArgs( { primitives, pairIndices, header } );
+			pairTrianglesKernel.setArgs( { primitives, pairIndices, taskCounter } );
 			timer.measure( PairTrianglesTime, [&]() { pairTrianglesKernel.launch( primitives.getCount(), stream ); } );
 
 			uint32_t pairCount = 0;
-			checkOro( oroMemcpyDtoHAsync(
-				&pairCount, reinterpret_cast<oroDeviceptr>( &header->m_primNodeCount ), sizeof( uint32_t ), stream ) );
+			checkOro(
+				oroMemcpyDtoHAsync( &pairCount, reinterpret_cast<oroDeviceptr>( taskCounter ), sizeof( uint32_t ), stream ) );
 			checkOro( oroStreamSynchronize( stream ) );
 			primitives.setPairs( pairCount, pairIndices );
 		}
@@ -265,7 +256,7 @@ void SbvhBuilder::build(
 
 	Kernel computeBoxKernel = compiler.getKernel(
 		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+		Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 		"ComputeBox_" + containerParam,
 		opts,
 		GET_ARG_LIST( BvhBuilderKernels ) );
@@ -279,11 +270,11 @@ void SbvhBuilder::build(
 	// STEP 3: Setup references
 	Kernel setupReferencesKernel = compiler.getKernel(
 		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
-		"SetupLeavesAndReferences_" + containerNodeParam,
+		Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
+		"SetupLeavesAndReferences_" + containerParam,
 		opts,
 		GET_ARG_LIST( SbvhBuilderKernels ) );
-	setupReferencesKernel.setArgs( { primitives, primNodes, references, taskQueue, box, referenceIndices[0], taskIndices } );
+	setupReferencesKernel.setArgs( { primitives, references, taskQueue, box, referenceIndices[0], taskIndices } );
 	timer.measure( SetupReferencesTime, [&]() { setupReferencesKernel.launch( primitives.getCount(), stream ); } );
 
 	// STEP 4: Construction
@@ -310,7 +301,7 @@ void SbvhBuilder::build(
 		// Reset bins
 		Kernel resetBinsKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
 			"ResetBins_" + spatialSplitsString,
 			opts,
 			GET_ARG_LIST( SbvhBuilderKernels ) );
@@ -320,7 +311,7 @@ void SbvhBuilder::build(
 		// Object bin references
 		Kernel binReferencesObjectKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
 			"BinReferencesObject",
 			opts,
 			GET_ARG_LIST( SbvhBuilderKernels ) );
@@ -339,7 +330,7 @@ void SbvhBuilder::build(
 		// Find object split
 		Kernel findObjectSplitKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
 			"FindObjectSplit",
 			opts,
 			GET_ARG_LIST( SbvhBuilderKernels ) );
@@ -351,7 +342,7 @@ void SbvhBuilder::build(
 		{
 			Kernel binReferencesSpatialKernel = compiler.getKernel(
 				context,
-				Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
+				Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
 				"BinReferencesSpatial_" + containerParam,
 				opts,
 				GET_ARG_LIST( SbvhBuilderKernels ) );
@@ -377,7 +368,7 @@ void SbvhBuilder::build(
 		checkOro( oroMemsetD8Async( reinterpret_cast<oroDeviceptr>( refOffsetCounter ), 0, sizeof( uint32_t ), stream ) );
 		Kernel splitKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
 			"SplitReferences_" + spatialSplitsString,
 			opts,
 			GET_ARG_LIST( SbvhBuilderKernels ) );
@@ -406,7 +397,7 @@ void SbvhBuilder::build(
 		checkOro( oroMemsetD8Async( reinterpret_cast<oroDeviceptr>( referenceCounter ), 0, sizeof( uint32_t ), stream ) );
 		Kernel distributeReferencesKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/SbvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/SbvhBuilderKernels.h",
 			"DistributeReferences_" + containerParam,
 			opts,
 			GET_ARG_LIST( SbvhBuilderKernels ) );
@@ -446,45 +437,25 @@ void SbvhBuilder::build(
 	}
 
 	// STEP 5: Collapse
-	uint32_t* rootAddr = nullptr;
-	checkOro( oroMemsetD8Async( reinterpret_cast<oroDeviceptr>( taskCounter ), 0, sizeof( uint32_t ), stream ) );
+	uint32_t one			  = 1;
+	uint3	 rootCollapseTask = { encodeNodeIndex( 0, BoxType ), 0, 0 };
+	checkOro( oroMemcpyHtoDAsync( reinterpret_cast<oroDeviceptr>( taskQueue ), &rootCollapseTask, sizeof( uint3 ), stream ) );
+	checkOro( oroMemsetD8Async(
+		reinterpret_cast<oroDeviceptr>( reinterpret_cast<uint3*>( taskQueue ) + 1 ),
+		0xFF,
+		sizeof( uint3 ) * ( referenceCount - 1 ),
+		stream ) );
+	checkOro( oroMemcpyHtoDAsync( reinterpret_cast<oroDeviceptr>( taskCounter ), &one, sizeof( uint32_t ), stream ) );
 
-	Kernel blockCollapseKernel = compiler.getKernel(
+	Kernel collapseKernel = compiler.getKernel(
 		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-		"BlockCollapse_" + nodeParam,
+		"../hiprt/impl/BvhBuilderKernels.h",
+		"Collapse_" + containerNodeParam,
 		opts,
 		GET_ARG_LIST( BvhBuilderKernels ) );
-	blockCollapseKernel.setArgs( { rootAddr, header, scratchNodes, references, boxNodes, primNodes, taskCounter, taskQueue } );
-	timer.measure( CollapseTime, [&]() { blockCollapseKernel.launch( CollapseBlockSize, CollapseBlockSize, stream ); } );
-
-	checkOro( oroMemcpyDtoHAsync( &taskCount, reinterpret_cast<oroDeviceptr>( taskCounter ), sizeof( uint32_t ), stream ) );
-
-	checkOro( oroMemcpyDtoHAsync(
-		&nodeCount, reinterpret_cast<oroDeviceptr>( &header->m_boxNodeCount ), sizeof( uint32_t ), stream ) );
-	checkOro( oroStreamSynchronize( stream ) );
-
-	uint32_t taskOffset = nodeCount - taskCount;
-
-	Kernel deviceCollapseKernel = compiler.getKernel(
-		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-		"DeviceCollapse_" + nodeParam,
-		opts,
-		GET_ARG_LIST( BvhBuilderKernels ) );
-	while ( taskCount > 0 )
-	{
-		deviceCollapseKernel.setArgs(
-			{ taskCount, taskOffset, header, scratchNodes, references, boxNodes, primNodes, taskQueue } );
-		timer.measure( CollapseTime, [&]() { deviceCollapseKernel.launch( taskCount, CollapseBlockSize, stream ); } );
-
-		checkOro( oroMemcpyDtoHAsync(
-			&nodeCount, reinterpret_cast<oroDeviceptr>( &header->m_boxNodeCount ), sizeof( uint32_t ), stream ) );
-		checkOro( oroStreamSynchronize( stream ) );
-
-		taskOffset += taskCount;
-		taskCount = nodeCount - taskOffset;
-	}
+	collapseKernel.setArgs(
+		{ referenceCount, header, scratchNodes, references, boxNodes, primNodes, primitives, taskCounter, taskQueue } );
+	timer.measure( CollapseTime, [&]() { collapseKernel.launch( referenceCount, stream ); } );
 
 	if constexpr ( LogBvhCost )
 	{
@@ -495,7 +466,7 @@ void SbvhBuilder::build(
 		checkOro( oroMemsetD8Async( reinterpret_cast<oroDeviceptr>( taskCounter ), 0, sizeof( float ), stream ) );
 		Kernel computeCostKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"ComputeCost",
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
@@ -543,52 +514,46 @@ void SbvhBuilder::update(
 
 	typedef typename std::conditional<std::is_same<PrimitiveNode, InstanceNode>::value, SceneHeader, GeomHeader>::type Header;
 
-	Header*		   header	 = storageMemoryArena.allocate<Header>();
-	BoxNode*	   boxNodes	 = storageMemoryArena.allocate<BoxNode>( divideRoundUp( 2 * primitives.getCount(), 3 ) );
-	PrimitiveNode* primNodes = storageMemoryArena.allocate<PrimitiveNode>( primitives.getCount() );
+	Header* header = storageMemoryArena.allocate<Header>();
 
-	std::string containerParam	   = Compiler::kernelNameSufix( Traits<PrimitiveContainer>::TYPE_NAME );
-	std::string containerNodeParam = containerParam + "_" + Compiler::kernelNameSufix( Traits<PrimitiveNode>::TYPE_NAME );
+	Header h;
+	checkOro( oroMemcpyDtoHAsync( &h, reinterpret_cast<oroDeviceptr>( header ), sizeof( Header ), stream ) );
+	checkOro( oroStreamSynchronize( stream ) );
+
+	BoxNode*	   boxNodes	 = reinterpret_cast<BoxNode*>( h.m_boxNodes );
+	PrimitiveNode* primNodes = reinterpret_cast<PrimitiveNode*>( h.m_primNodes );
+
+	std::string containerParam		   = Compiler::kernelNameSufix( Traits<PrimitiveContainer>::TYPE_NAME );
+	std::string containerPrimNodeParam = containerParam + "_" + Compiler::kernelNameSufix( Traits<PrimitiveNode>::TYPE_NAME );
 
 	Compiler&				 compiler = context.getCompiler();
 	std::vector<const char*> opts;
 
+	uint32_t resetThreadCount = primitives.getCount();
 	if constexpr ( std::is_same<Header, SceneHeader>::value )
 	{
-		GeomHeader**		  geoms		 = storageMemoryArena.allocate<GeomHeader*>( primitives.getCount() );
-		uint32_t*			  masks		 = storageMemoryArena.allocate<uint32_t>( primitives.getCount() );
-		hiprtTransformHeader* transforms = storageMemoryArena.allocate<hiprtTransformHeader>( primitives.getCount() );
-		Frame*				  frames	 = storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
+		Instance* instances = storageMemoryArena.allocate<Instance>( primitives.getCount() );
+		Frame*	  frames	= storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
+		primitives.setFrames( h.m_frames );
+		resetThreadCount = std::max( primitives.getCount(), primitives.getFrameCount() );
+	}
 
-		primitives.setFrames( frames );
-		Kernel resetCountersAndUpdateFramesKernel = compiler.getKernel(
-			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-			"ResetCountersAndUpdateFrames",
-			opts,
-			GET_ARG_LIST( BvhBuilderKernels ) );
-		resetCountersAndUpdateFramesKernel.setArgs( { primitives } );
-		resetCountersAndUpdateFramesKernel.launch( primitives.getFrameCount(), stream );
-	}
-	else
-	{
-		Kernel resetCountersKernel = compiler.getKernel(
-			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-			"ResetCounters",
-			opts,
-			GET_ARG_LIST( BvhBuilderKernels ) );
-		resetCountersKernel.setArgs( { primitives.getCount(), boxNodes } );
-		resetCountersKernel.launch( primitives.getCount(), stream );
-	}
+	Kernel resetCountersAndUpdateLeavesKernel = compiler.getKernel(
+		context,
+		Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
+		"ResetCountersAndUpdateLeaves_" + containerPrimNodeParam,
+		opts,
+		GET_ARG_LIST( BvhBuilderKernels ) );
+	resetCountersAndUpdateLeavesKernel.setArgs( { header, primitives, boxNodes, primNodes } );
+	resetCountersAndUpdateLeavesKernel.launch( resetThreadCount, stream );
 
 	Kernel fitBoundsKernel = compiler.getKernel(
 		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-		"FitBounds_" + containerNodeParam,
+		Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
+		"FitBounds_" + containerPrimNodeParam,
 		opts,
 		GET_ARG_LIST( BvhBuilderKernels ) );
-	fitBoundsKernel.setArgs( { primitives, boxNodes, primNodes } );
-	fitBoundsKernel.launch( primitives.getCount(), stream );
+	fitBoundsKernel.setArgs( { header, primitives, boxNodes, primNodes } );
+	fitBoundsKernel.launch( h.m_boxNodeCount, stream );
 }
 } // namespace hiprt

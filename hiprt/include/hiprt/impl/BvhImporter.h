@@ -137,29 +137,19 @@ void BvhImporter::build(
 	// STEP 0: Init data
 	if constexpr ( std::is_same<Header, SceneHeader>::value )
 	{
-		Instance*			  instances	 = storageMemoryArena.allocate<Instance>( primitives.getCount() );
-		uint32_t*			  masks		 = storageMemoryArena.allocate<uint32_t>( primitives.getCount() );
-		hiprtTransformHeader* transforms = storageMemoryArena.allocate<hiprtTransformHeader>( primitives.getCount() );
-		Frame*				  frames	 = storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
+		Instance* instances = storageMemoryArena.allocate<Instance>( primitives.getCount() );
+		Frame*	  frames	= storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
 
 		primitives.setFrames( frames );
 		Kernel initDataKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"InitSceneData_" + containerParam,
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
 		initDataKernel.setArgs(
-			{ storageMemoryArena.getStorageSize(),
-			  primitives,
-			  boxNodes,
-			  primNodes,
-			  instances,
-			  masks,
-			  transforms,
-			  frames,
-			  header } );
-		initDataKernel.launch( primitives.getFrameCount(), stream );
+			{ storageMemoryArena.getStorageSize(), primitives, boxNodes, primNodes, instances, frames, header } );
+		initDataKernel.launch( std::max( primitives.getFrameCount(), primitives.getCount() ), stream );
 	}
 	else
 	{
@@ -167,7 +157,7 @@ void BvhImporter::build(
 		if constexpr ( std::is_same<PrimitiveNode, TriangleNode>::value ) geomType |= 1;
 		Kernel initDataKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"InitGeomData",
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
@@ -181,7 +171,7 @@ void BvhImporter::build(
 	{
 		Kernel singletonConstructionKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"SingletonConstruction_" + containerNodeParam,
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
@@ -190,23 +180,20 @@ void BvhImporter::build(
 		return;
 	}
 
-	// STEP 1: Setup triangles
-	if constexpr ( is_same<PrimitiveNode, TriangleNode>::value )
-	{
-		Kernel setupLeavesKernel = compiler.getKernel(
-			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhImporterKernels.h",
-			"SetupTriangles",
-			opts,
-			GET_ARG_LIST( BvhImporterKernels ) );
-		setupLeavesKernel.setArgs( { primitives, primNodes } );
-		setupLeavesKernel.launch( primitives.getCount(), stream );
-	}
+	// STEP 1: Setup leaves
+	Kernel setupLeavesKernel = compiler.getKernel(
+		context,
+		Utility::getRootDir() / "hiprt/impl/BvhImporterKernels.h",
+		"SetupLeaves_" + containerNodeParam,
+		opts,
+		GET_ARG_LIST( BvhImporterKernels ) );
+	setupLeavesKernel.setArgs( { primitives, primNodes } );
+	setupLeavesKernel.launch( primitives.getCount(), stream );
 
 	// STEP 2: Convert to internal format
 	Kernel convertKernel = compiler.getKernel(
 		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhImporterKernels.h",
+		Utility::getRootDir() / "hiprt/impl/BvhImporterKernels.h",
 		"Convert_" + containerNodeParam,
 		opts,
 		GET_ARG_LIST( BvhImporterKernels ) );
@@ -221,7 +208,7 @@ void BvhImporter::build(
 		checkOro( oroMemsetD8Async( reinterpret_cast<oroDeviceptr>( costCounter ), 0, sizeof( float ), stream ) );
 		Kernel computeCostKernel = compiler.getKernel(
 			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
+			Utility::getRootDir() / "hiprt/impl/BvhBuilderKernels.h",
 			"ComputeCost",
 			opts,
 			GET_ARG_LIST( BvhBuilderKernels ) );
@@ -246,54 +233,6 @@ void BvhImporter::update(
 	oroStream				stream,
 	MemoryArena&			storageMemoryArena )
 {
-	typedef typename std::conditional<std::is_same<PrimitiveNode, InstanceNode>::value, SceneHeader, GeomHeader>::type Header;
-
-	Header*		   header	 = storageMemoryArena.allocate<Header>();
-	BoxNode*	   boxNodes	 = storageMemoryArena.allocate<BoxNode>( nodes.getCount() );
-	PrimitiveNode* primNodes = storageMemoryArena.allocate<PrimitiveNode>( primitives.getCount() );
-
-	std::string containerNodeParam =
-		"<" + Traits<PrimitiveContainer>::TYPE_NAME + ", " + Traits<PrimitiveNode>::TYPE_NAME + ">";
-
-	Compiler&				 compiler = context.getCompiler();
-	std::vector<const char*> opts;
-
-	if constexpr ( std::is_same<Header, SceneHeader>::value )
-	{
-		GeomHeader**		  geoms		 = storageMemoryArena.allocate<GeomHeader*>( primitives.getCount() );
-		uint32_t*			  masks		 = storageMemoryArena.allocate<uint32_t>( primitives.getCount() );
-		hiprtTransformHeader* transforms = storageMemoryArena.allocate<hiprtTransformHeader>( primitives.getCount() );
-		Frame*				  frames	 = storageMemoryArena.allocate<Frame>( primitives.getFrameCount() );
-
-		primitives.setFrames( frames );
-		Kernel resetCountersAndUpdateFramesKernel = compiler.getKernel(
-			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-			"ResetCountersAndUpdateFrames",
-			opts,
-			GET_ARG_LIST( BvhBuilderKernels ) );
-		resetCountersAndUpdateFramesKernel.setArgs( { primitives } );
-		resetCountersAndUpdateFramesKernel.launch( primitives.getFrameCount(), stream );
-	}
-	else
-	{
-		Kernel resetCountersKernel = compiler.getKernel(
-			context,
-			Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-			"ResetCounters",
-			opts,
-			GET_ARG_LIST( BvhBuilderKernels ) );
-		resetCountersKernel.setArgs( { primitives.getCount(), boxNodes } );
-		resetCountersKernel.launch( primitives.getCount(), stream );
-	}
-
-	Kernel fitBoundsKernel = compiler.getKernel(
-		context,
-		Utility::getEnvVariable( "HIPRT_PATH" ) + "/hiprt/impl/BvhBuilderKernels.h",
-		"FitBounds" + containerNodeParam,
-		opts,
-		GET_ARG_LIST( BvhBuilderKernels ) );
-	fitBoundsKernel.setArgs( { primitives, boxNodes, primNodes } );
-	fitBoundsKernel.launch( primitives.getCount(), stream );
+	throw std::runtime_error( "Not supported. Use a different BVH builder." );
 }
 } // namespace hiprt

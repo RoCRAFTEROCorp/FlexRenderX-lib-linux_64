@@ -25,12 +25,12 @@
 #pragma once
 
 #define HIPRT_MAJOR_VERSION 2
-#define HIPRT_MINOR_VERSION 3
-#define HIPRT_PATCH_VERSION 0xbd75b7c
+#define HIPRT_MINOR_VERSION 5
+#define HIPRT_PATCH_VERSION 0xa21e075
 
-#define HIPRT_API_VERSION 2003
-#define HIPRT_VERSION_STR "02003"
-#define HIP_VERSION_STR "6.1"
+#define HIPRT_API_VERSION 2005
+#define HIPRT_VERSION_STR "02005"
+#define HIP_VERSION_STR "6.3"
 
 #include <hiprt/hiprt_types.h>
 #include <assert.h>
