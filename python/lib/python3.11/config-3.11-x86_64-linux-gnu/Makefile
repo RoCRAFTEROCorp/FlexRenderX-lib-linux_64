@@ -86,11 +86,11 @@ CONFIGURE_CFLAGS=	-fPIC
 # CFLAGS_NODIST is used for building the interpreter and stdlib C extensions.
 # Use it when a compiler flag should _not_ be part of the distutils CFLAGS
 # once Python is installed (Issue #21121).
-CONFIGURE_CFLAGS_NODIST= -fno-semantic-interposition -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Werror=implicit-function-declaration -fvisibility=hidden
+CONFIGURE_CFLAGS_NODIST= -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Werror=implicit-function-declaration -fvisibility=hidden
 # LDFLAGS_NODIST is used in the same manner as CFLAGS_NODIST.
 # Use it when a linker flag should _not_ be part of the distutils LDFLAGS
 # once Python is installed (bpo-35257)
-CONFIGURE_LDFLAGS_NODIST= -fno-semantic-interposition
+CONFIGURE_LDFLAGS_NODIST=
 # LDFLAGS_NOLTO is an extra flag to disable lto. It is used to speed up building
 # of _bootstrap_python and _freeze_module tools, which don't need LTO.
 CONFIGURE_LDFLAGS_NOLTO=
@@ -353,7 +353,7 @@ EXEMODE=	755
 FILEMODE=	644
 
 # configure script arguments
-CONFIG_ARGS=	 '--prefix=/home/builder/build_linux/deps_x64/Release/python' '--with-openssl=/home/builder/build_linux/deps_x64/Release/ssl' '--enable-optimizations' 'PKG_CONFIG_PATH=/home/builder/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib64/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ffi/lib -L/home/builder/build_linux/deps_x64/Release/sqlite/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib64  ' 'CPPFLAGS=-fPIC ' 'ZLIB_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/zlib/include' 'ZLIB_LIBS=/home/builder/build_linux/deps_x64/Release/zlib/lib/libz.a' 'BZIP2_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/home/builder/build_linux/deps_x64/Release/bzip2/lib/libbz2.a' 'LIBLZMA_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/lzma/include' 'LIBLZMA_LIBS=/home/builder/build_linux/deps_x64/Release/lzma/lib/liblzma.a'
+CONFIG_ARGS=	 '--prefix=/home/builder/build_linux/deps_x64/Release/python' '--with-openssl=/home/builder/build_linux/deps_x64/Release/ssl' '--disable-optimizations' 'PKG_CONFIG_PATH=/home/builder/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib64/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ffi/lib -L/home/builder/build_linux/deps_x64/Release/sqlite/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib -L/home/builder/build_linux/deps_x64/Release/ssl/lib64  ' 'CPPFLAGS=-fPIC ' 'ZLIB_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/zlib/include' 'ZLIB_LIBS=/home/builder/build_linux/deps_x64/Release/zlib/lib/libz.a' 'BZIP2_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/home/builder/build_linux/deps_x64/Release/bzip2/lib/libbz2.a' 'LIBLZMA_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/lzma/include' 'LIBLZMA_LIBS=/home/builder/build_linux/deps_x64/Release/lzma/lib/liblzma.a'
 
 
 # Subdirectories with code
@@ -712,7 +712,7 @@ LIBEXPAT_HEADERS= \
 # Rules
 
 # Default target
-all:		profile-opt
+all:		build_all
 build_all:	check-clean-src $(BUILDPYTHON) platform oldsharedmods sharedmods \
 		gdbhooks Programs/_testembed python-config
 build_wasm: check-clean-src $(BUILDPYTHON) platform oldsharedmods python-config
@@ -765,7 +765,7 @@ profile-run-stamp:
 	touch $@
 
 build_all_generate_profile:
-	$(MAKE) build_all CFLAGS_NODIST="$(CFLAGS_NODIST) $(PGO_PROF_GEN_FLAG)" LDFLAGS_NODIST="$(LDFLAGS_NODIST) $(PGO_PROF_GEN_FLAG)" LIBS="$(LIBS)"
+	$(MAKE) all CFLAGS_NODIST="$(CFLAGS_NODIST) $(PGO_PROF_GEN_FLAG)" LDFLAGS_NODIST="$(LDFLAGS_NODIST) $(PGO_PROF_GEN_FLAG)" LIBS="$(LIBS)"
 
 run_profile_task:
 	@ # FIXME: can't run for a cross build
@@ -779,14 +779,14 @@ build_all_merge_profile:
 profile-opt: profile-run-stamp
 	@echo "Rebuilding with profile guided optimizations:"
 	-rm -f profile-clean-stamp
-	$(MAKE) build_all CFLAGS_NODIST="$(CFLAGS_NODIST) $(PGO_PROF_USE_FLAG)" LDFLAGS_NODIST="$(LDFLAGS_NODIST)"
+	$(MAKE) all CFLAGS_NODIST="$(CFLAGS_NODIST) $(PGO_PROF_USE_FLAG)" LDFLAGS_NODIST="$(LDFLAGS_NODIST)"
 
 # Compile and run with gcov
 .PHONY=coverage coverage-lcov coverage-report
 coverage:
 	@echo "Building with support for coverage checking:"
 	$(MAKE) clean
-	$(MAKE) build_all CFLAGS="$(CFLAGS) -O0 -pg --coverage" LDFLAGS="$(LDFLAGS) --coverage"
+	$(MAKE) all CFLAGS="$(CFLAGS) -O0 -pg --coverage" LDFLAGS="$(LDFLAGS) --coverage"
 
 coverage-lcov:
 	@echo "Creating Coverage HTML report with LCOV:"
@@ -2615,7 +2615,7 @@ profile-removal:
 	rm -f profile-run-stamp
 
 clean: clean-retain-profile
-	@if test profile-opt = profile-opt; then \
+	@if test build_all = profile-opt; then \
 		rm -f profile-gen-stamp profile-clean-stamp; \
 		$(MAKE) profile-removal; \
 	fi

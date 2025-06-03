@@ -30,11 +30,11 @@ build_time_vars = {'ABIFLAGS': '',
  'CFLAGS': '-Wsign-compare -DNDEBUG -g -fwrapv -O3 -Wall -fPIC -fPIC',
  'CFLAGSFORSHARED': '',
  'CFLAGS_ALIASING': '',
+ 'CFLAGS_NODIST': '',
  'CONFIGFILES': 'configure configure.ac acconfig.h pyconfig.h.in '
                 'Makefile.pre.in',
  'CONFIGURE_CFLAGS': '-fPIC',
- 'CONFIGURE_CFLAGS_NODIST': '-fno-semantic-interposition -std=c11 -Wextra '
-                            '-Wno-unused-parameter '
+ 'CONFIGURE_CFLAGS_NODIST': '-std=c11 -Wextra -Wno-unused-parameter '
                             '-Wno-missing-field-initializers '
                             '-Werror=implicit-function-declaration '
                             '-fvisibility=hidden',
@@ -43,11 +43,11 @@ build_time_vars = {'ABIFLAGS': '',
                       '-L/home/builder/build_linux/deps_x64/Release/sqlite/lib '
                       '-L/home/builder/build_linux/deps_x64/Release/ssl/lib '
                       '-L/home/builder/build_linux/deps_x64/Release/ssl/lib64',
- 'CONFIGURE_LDFLAGS_NODIST': '-fno-semantic-interposition',
+ 'CONFIGURE_LDFLAGS_NODIST': '',
  'CONFIGURE_LDFLAGS_NOLTO': '',
  'CONFIG_ARGS': "'--prefix=/home/builder/build_linux/deps_x64/Release/python' "
                 "'--with-openssl=/home/builder/build_linux/deps_x64/Release/ssl' "
-                "'--enable-optimizations' "
+                "'--disable-optimizations' "
                 "'PKG_CONFIG_PATH=/home/builder/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib64/pkgconfig' "
                 "'CFLAGS=-fPIC ' "
                 "'LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/ffi/lib "
@@ -628,6 +628,7 @@ build_time_vars = {'ABIFLAGS': '',
             '-L/home/builder/build_linux/deps_x64/Release/sqlite/lib '
             '-L/home/builder/build_linux/deps_x64/Release/ssl/lib '
             '-L/home/builder/build_linux/deps_x64/Release/ssl/lib64',
+ 'LDFLAGS_NODIST': '',
  'LDLIBRARY': 'libpython3.11.a',
  'LDLIBRARYDIR': '',
  'LDSHARED': 'gcc -pthread -shared '
@@ -641,12 +642,11 @@ build_time_vars = {'ABIFLAGS': '',
  'LIBDIR': '/home/builder/build_linux/deps_x64/Release/python/lib',
  'LIBEXPAT_A': 'Modules/expat/libexpat.a',
  'LIBEXPAT_CFLAGS': '-I./Modules/expat -Wsign-compare -DNDEBUG -g -fwrapv -O3 '
-                    '-Wall -fPIC -fPIC -fno-semantic-interposition -std=c11 '
-                    '-Wextra -Wno-unused-parameter '
+                    '-Wall -fPIC -fPIC -std=c11 -Wextra -Wno-unused-parameter '
                     '-Wno-missing-field-initializers '
-                    '-Werror=implicit-function-declaration -fvisibility=hidden '
-                    '-fprofile-use -fprofile-correction -I./Include/internal '
-                    '-I. -I./Include -fPIC -fPIC',
+                    '-Werror=implicit-function-declaration '
+                    '-fvisibility=hidden  -I./Include/internal -I. -I./Include '
+                    '-fPIC -fPIC',
  'LIBEXPAT_HEADERS': '\\',
  'LIBEXPAT_OBJS': '\\',
  'LIBFFI_INCLUDEDIR': '/home/builder/build_linux/deps_x64/Release/ffi/include',
@@ -654,12 +654,11 @@ build_time_vars = {'ABIFLAGS': '',
  'LIBMPDEC_A': 'Modules/_decimal/libmpdec/libmpdec.a',
  'LIBMPDEC_CFLAGS': '-I./Modules/_decimal/libmpdec -DCONFIG_64=1 -DANSI=1 '
                     '-DHAVE_UINT128_T=1 -Wsign-compare -DNDEBUG -g -fwrapv -O3 '
-                    '-Wall -fPIC -fPIC -fno-semantic-interposition -std=c11 '
-                    '-Wextra -Wno-unused-parameter '
+                    '-Wall -fPIC -fPIC -std=c11 -Wextra -Wno-unused-parameter '
                     '-Wno-missing-field-initializers '
-                    '-Werror=implicit-function-declaration -fvisibility=hidden '
-                    '-fprofile-use -fprofile-correction -I./Include/internal '
-                    '-I. -I./Include -fPIC -fPIC',
+                    '-Werror=implicit-function-declaration '
+                    '-fvisibility=hidden  -I./Include/internal -I. -I./Include '
+                    '-fPIC -fPIC',
  'LIBMPDEC_HEADERS': '\\',
  'LIBMPDEC_OBJS': '\\',
  'LIBOBJDIR': 'Python/',
@@ -948,31 +947,27 @@ build_time_vars = {'ABIFLAGS': '',
  'PYTHON_OBJS': '\\',
  'PY_BUILTIN_HASHLIB_HASHES': '"md5,sha1,sha256,sha512,sha3,blake2"',
  'PY_BUILTIN_MODULE_CFLAGS': '-Wsign-compare -DNDEBUG -g -fwrapv -O3 -Wall '
-                             '-fPIC -fPIC -fno-semantic-interposition -std=c11 '
-                             '-Wextra -Wno-unused-parameter '
+                             '-fPIC -fPIC -std=c11 -Wextra '
+                             '-Wno-unused-parameter '
                              '-Wno-missing-field-initializers '
                              '-Werror=implicit-function-declaration '
-                             '-fvisibility=hidden -fprofile-use '
-                             '-fprofile-correction -I./Include/internal -I. '
+                             '-fvisibility=hidden  -I./Include/internal -I. '
                              '-I./Include -fPIC -DPy_BUILD_CORE_BUILTIN',
  'PY_CFLAGS': '-Wsign-compare -DNDEBUG -g -fwrapv -O3 -Wall -fPIC -fPIC',
- 'PY_CFLAGS_NODIST': '-fno-semantic-interposition -std=c11 -Wextra '
-                     '-Wno-unused-parameter -Wno-missing-field-initializers '
+ 'PY_CFLAGS_NODIST': '-std=c11 -Wextra -Wno-unused-parameter '
+                     '-Wno-missing-field-initializers '
                      '-Werror=implicit-function-declaration '
-                     '-fvisibility=hidden -fprofile-use -fprofile-correction '
-                     '-I./Include/internal',
+                     '-fvisibility=hidden  -I./Include/internal',
  'PY_COERCE_C_LOCALE': 1,
  'PY_CORE_CFLAGS': '-Wsign-compare -DNDEBUG -g -fwrapv -O3 -Wall -fPIC -fPIC '
-                   '-fno-semantic-interposition -std=c11 -Wextra '
-                   '-Wno-unused-parameter -Wno-missing-field-initializers '
-                   '-Werror=implicit-function-declaration -fvisibility=hidden '
-                   '-fprofile-use -fprofile-correction -I./Include/internal '
-                   '-I. -I./Include -fPIC -DPy_BUILD_CORE',
+                   '-std=c11 -Wextra -Wno-unused-parameter '
+                   '-Wno-missing-field-initializers '
+                   '-Werror=implicit-function-declaration -fvisibility=hidden  '
+                   '-I./Include/internal -I. -I./Include -fPIC -DPy_BUILD_CORE',
  'PY_CORE_LDFLAGS': '-L/home/builder/build_linux/deps_x64/Release/ffi/lib '
                     '-L/home/builder/build_linux/deps_x64/Release/sqlite/lib '
                     '-L/home/builder/build_linux/deps_x64/Release/ssl/lib '
-                    '-L/home/builder/build_linux/deps_x64/Release/ssl/lib64 '
-                    '-fno-semantic-interposition',
+                    '-L/home/builder/build_linux/deps_x64/Release/ssl/lib64',
  'PY_CPPFLAGS': '-I. -I./Include -fPIC',
  'PY_ENABLE_SHARED': 0,
  'PY_FORMAT_SIZE_T': '"z"',
@@ -980,7 +975,7 @@ build_time_vars = {'ABIFLAGS': '',
                '-L/home/builder/build_linux/deps_x64/Release/sqlite/lib '
                '-L/home/builder/build_linux/deps_x64/Release/ssl/lib '
                '-L/home/builder/build_linux/deps_x64/Release/ssl/lib64',
- 'PY_LDFLAGS_NODIST': '-fno-semantic-interposition',
+ 'PY_LDFLAGS_NODIST': '',
  'PY_LDFLAGS_NOLTO': '-L/home/builder/build_linux/deps_x64/Release/ffi/lib '
                      '-L/home/builder/build_linux/deps_x64/Release/sqlite/lib '
                      '-L/home/builder/build_linux/deps_x64/Release/ssl/lib '
@@ -990,11 +985,10 @@ build_time_vars = {'ABIFLAGS': '',
  'PY_SSL_DEFAULT_CIPHERS': 1,
  'PY_SSL_DEFAULT_CIPHER_STRING': 0,
  'PY_STDMODULE_CFLAGS': '-Wsign-compare -DNDEBUG -g -fwrapv -O3 -Wall -fPIC '
-                        '-fPIC -fno-semantic-interposition -std=c11 -Wextra '
-                        '-Wno-unused-parameter -Wno-missing-field-initializers '
+                        '-fPIC -std=c11 -Wextra -Wno-unused-parameter '
+                        '-Wno-missing-field-initializers '
                         '-Werror=implicit-function-declaration '
-                        '-fvisibility=hidden -fprofile-use '
-                        '-fprofile-correction -I./Include/internal -I. '
+                        '-fvisibility=hidden  -I./Include/internal -I. '
                         '-I./Include -fPIC',
  'PY_SUPPORT_TIER': 1,
  'Py_DEBUG': 0,
