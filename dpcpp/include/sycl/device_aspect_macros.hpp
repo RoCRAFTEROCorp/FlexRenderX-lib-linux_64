@@ -637,3 +637,51 @@
 #define __SYCL_ANY_DEVICE_HAS_ext_oneapi_virtual_functions__ 0
 #endif
 
+// __SYCL_ASPECT(ext_intel_spill_memory_size, 82)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_intel_spill_memory_size__
+#define __SYCL_ALL_DEVICES_HAVE_ext_intel_spill_memory_size__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_intel_spill_memory_size__
+#define __SYCL_ANY_DEVICE_HAS_ext_intel_spill_memory_size__ 0
+#endif
+
+// __SYCL_ASPECT(ext_oneapi_bindless_images_gather, 83)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_oneapi_bindless_images_gather__
+#define __SYCL_ALL_DEVICES_HAVE_ext_oneapi_bindless_images_gather__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_oneapi_bindless_images_gather__
+#define __SYCL_ANY_DEVICE_HAS_ext_oneapi_bindless_images_gather__ 0
+#endif
+
+// __SYCL_ASPECT(ext_intel_current_clock_throttle_reasons, 84)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_intel_current_clock_throttle_reasons__
+#define __SYCL_ALL_DEVICES_HAVE_ext_intel_current_clock_throttle_reasons__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_intel_current_clock_throttle_reasons__
+#define __SYCL_ANY_DEVICE_HAS_ext_intel_current_clock_throttle_reasons__ 0
+#endif
+
+// __SYCL_ASPECT(ext_intel_fan_speed, 85)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_intel_fan_speed__
+#define __SYCL_ALL_DEVICES_HAVE_ext_intel_fan_speed__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_intel_fan_speed__
+#define __SYCL_ANY_DEVICE_HAS_ext_intel_fan_speed__ 0
+#endif
+
+// __SYCL_ASPECT(ext_intel_power_limits, 86)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_intel_power_limits__
+#define __SYCL_ALL_DEVICES_HAVE_ext_intel_power_limits__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_intel_power_limits__
+#define __SYCL_ANY_DEVICE_HAS_ext_intel_power_limits__ 0
+#endif
+
+// __SYCL_ASPECT(ext_oneapi_async_memory_alloc, 87)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_oneapi_async_memory_alloc__
+#define __SYCL_ALL_DEVICES_HAVE_ext_oneapi_async_memory_alloc__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_oneapi_async_memory_alloc__
+#define __SYCL_ANY_DEVICE_HAS_ext_oneapi_async_memory_alloc__ 0
+#endif
+

@@ -30,7 +30,7 @@
 
 #define HIPRT_API_VERSION 2005
 #define HIPRT_VERSION_STR "02005"
-#define HIP_VERSION_STR "6.3"
+#define HIP_VERSION_STR "6.4"
 
 #include <hiprt/hiprt_types.h>
 #include <assert.h>

@@ -12,7 +12,6 @@
 #include <sycl/aliases.hpp>                           // for cl_float, cl_half
 #include <sycl/backend_types.hpp>                     // for backend, backe...
 #include <sycl/buffer.hpp>                            // for range
-#include <sycl/context.hpp>                           // for context
 #include <sycl/detail/aligned_allocator.hpp>          // for aligned_allocator
 #include <sycl/detail/backend_traits.hpp>             // for InteropFeature...
 #include <sycl/detail/common.hpp>                     // for convertToArrayOfN
@@ -43,6 +42,7 @@ inline namespace _V1 {
 
 // forward declarations
 class handler;
+class context;
 
 template <int D, typename A> class image;
 
@@ -1003,7 +1003,12 @@ private:
   detail::getSyclObjImpl(const Obj &SyclObject);
 
   template <class T>
-  friend T detail::createSyclObjFromImpl(decltype(T::impl) ImplObj);
+  friend T detail::createSyclObjFromImpl(
+      std::add_rvalue_reference_t<decltype(T::impl)> ImplObj);
+
+  template <class T>
+  friend T detail::createSyclObjFromImpl(
+      std::add_lvalue_reference_t<const decltype(T::impl)> ImplObj);
 
   template <typename DataT, int Dims, access_mode AccessMode>
   friend class host_unsampled_image_accessor;
@@ -1139,7 +1144,12 @@ private:
   detail::getSyclObjImpl(const Obj &SyclObject);
 
   template <class T>
-  friend T detail::createSyclObjFromImpl(decltype(T::impl) ImplObj);
+  friend T detail::createSyclObjFromImpl(
+      std::add_rvalue_reference_t<decltype(T::impl)> ImplObj);
+
+  template <class T>
+  friend T detail::createSyclObjFromImpl(
+      std::add_lvalue_reference_t<const decltype(T::impl)> ImplObj);
 
   template <typename DataT, int Dims> friend class host_sampled_image_accessor;
 
