@@ -26,7 +26,7 @@
 
 #define HIPRT_MAJOR_VERSION 2
 #define HIPRT_MINOR_VERSION 5
-#define HIPRT_PATCH_VERSION 0xa21e075
+#define HIPRT_PATCH_VERSION 0x48ee995
 
 #define HIPRT_API_VERSION 2005
 #define HIPRT_VERSION_STR "02005"
@@ -40,6 +40,9 @@
 extern "C" {
 #endif
 
+#if defined( HIPRT_STATIC_LIBRARY )
+#define HIPRT_API
+#else
 #if defined( _MSC_VER )
 #ifdef HIPRT_EXPORTS
 #define HIPRT_API __declspec( dllexport )
@@ -55,6 +58,7 @@ extern "C" {
 #else
 #define HIPRT_API
 #pragma warning Unknown dynamic link import / export semantics.
+#endif
 #endif
 
 /** \brief Creates HIPRT API context.
