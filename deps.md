@@ -18,15 +18,15 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `CERES` | `0c70ed3a1a2d6ba47c06c7e8b3b040880bc474db` | <http://ceres-solver.org/> |
 | `CYTHON` | `3.0.11` | <https://cython.org/> |
 | `DEFLATE` | `1.18` | <https://github.com/ebiggers/libdeflate> |
-| `DPCPP_SPIRV_HEADERS` | `2b2e05e088841c63c0b6fd4c9fb380d8688738d3` | <https://github.com/KhronosGroup/SPIRV-Headers> |
-| `DPCPP` | `05e047c0932d5043ddff5e4058a3afca8e0943aa` | <https://github.com/intel/llvm#oneapi-dpc-compiler> |
+| `DPCPP_SPIRV_HEADERS` | `c9aad99f9276817f18f72a4696239237c83cb775` | <https://github.com/KhronosGroup/SPIRV-Headers> |
+| `DPCPP` | `v6.3.0` | <https://github.com/intel/llvm#oneapi-dpc-compiler> |
 | `EIGEN` | `8a1083e9bf41b91fdea6546681f806154efdc25a` | <http://eigen.tuxfamily.org> |
-| `EMBREE` | `4.4.0` | <https://github.com/RenderKit/embree> |
+| `EMBREE` | `4.4.1` | <https://github.com/RenderKit/embree> |
 | `EMHASH` | `3ba9abdfdc2e0430fcc2fd8993cad31945b6a02b` | <https://github.com/ktprime/emhash> |
 | `EPOXY` | `1.5.10` | <https://github.com/anholt/libepoxy> |
-| `EXPAT` | `2_7_2` | <https://github.com/libexpat/libexpat/> |
+| `EXPAT` | `2_7_5` | <https://github.com/libexpat/libexpat/> |
 | `FFI` | `3.5.2` | <https://github.com/libffi/libffi/> |
-| `FFMPEG` | `7.1.1` | <https://ffmpeg.org/> |
+| `FFMPEG` | `8.1` | <https://ffmpeg.org/> |
 | `FFTW` | `3.3.10` | <https://www.fftw.org/> |
 | `FLAC` | `1.4.2` | <https://xiph.org/flac/> |
 | `FLEXBISON` | `2.5.24` | <https://github.com/lexxmark/winflexbison> |
@@ -39,27 +39,26 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `HARFBUZZ` | `10.0.1` | <https://github.com/harfbuzz/harfbuzz> |
 | `HARU` | `2.4.5` | <http://libharu.org/> |
 | `HIPRT` | `606b4886efabce918dd0634ef71c06615a47c83b` | <https://github.com/GPUOpen-LibrariesAndSDKs/HIPRT> |
-| `ICDLOADER` | `804b6f040503c47148bee535230070da6b857ae4` | <https://github.com/KhronosGroup/OpenCL-ICD-Loader> |
+| `ICDLOADER` | `ddf6c70230a79cdb8fcccfd3c775b09e6820f42e` | <https://github.com/KhronosGroup/OpenCL-ICD-Loader> |
 | `ICONV` | `1.16` | <https://www.gnu.org/software/libiconv/> |
-| `IGC_LLVM` | `llvmorg-15.0.7` | <https://github.com/llvm/llvm-project/> |
-| `IGC_OPENCL_CLANG` | `v15.0.2` | <https://github.com/intel/opencl-clang/> |
-| `IGC_SPIRV_HEADERS` | `vulkan-sdk-1.4.313.0` | <https://github.com/KhronosGroup/SPIRV-Headers> |
-| `IGC_SPIRV_TOOLS` | `v2025.1.rc1` | <https://github.com/KhronosGroup/SPIRV-Tools/> |
-| `IGC_SPIRV_TRANSLATOR` | `v15.0.15` | <https://github.com/KhronosGroup/SPIRV-LLVM-Translator> |
-| `IGC` | `2.16.0` | <https://github.com/intel/intel-graphics-compiler> |
-| `IGC_VCINTRINSICS` | `0.23.1` | <https://github.com/intel/vc-intrinsics> |
+| `IGC_LLVM` | `llvmorg-16.0.6` | <https://github.com/llvm/llvm-project/> |
+| `IGC_OPENCL_CLANG` | `v16.0.10` | <https://github.com/intel/opencl-clang/> |
+| `IGC_SPIRV_HEADERS` | `9268f3057354a2cb65991ba5f38b16d81e803692` | <https://github.com/KhronosGroup/SPIRV-Headers> |
+| `IGC_SPIRV_TOOLS` | `28a883ba4c67f58a9540fb0651c647bb02883622` | <https://github.com/KhronosGroup/SPIRV-Tools/> |
+| `IGC_SPIRV_TRANSLATOR` | `v16.0.10` | <https://github.com/KhronosGroup/SPIRV-LLVM-Translator> |
+| `IGC` | `2.30.1` | <https://github.com/intel/intel-graphics-compiler> |
+| `IGC_VCINTRINSICS` | `0.25.0` | <https://github.com/intel/vc-intrinsics> |
 | `IMATH` | `3.2.2` | <https://github.com/AcademySoftwareFoundation/Imath> |
 | `ISPC` | `v1.29.1` | <https://www.github.com/ispc/ispc> |
 | `JPEG` | `2.1.3` | <https://github.com/libjpeg-turbo/libjpeg-turbo/> |
 | `LAME` | `3.100` | <https://lame.sourceforge.io/> |
-| `LEVEL_ZERO` | `1.21.9` | <https://github.com/oneapi-src/level-zero> |
-| `LIBGLU` | `9.0.1` | <https://gitlab.freedesktop.org/mesa/glu> |
+| `LEVEL_ZERO` | `35c037cdf4aa9a2e6df34b6f1ce1bdc86ac5422f` | <https://github.com/oneapi-src/level-zero> |
 | `LIBHEIF` | `1.20.2` | <https://github.com/strukturag/libheif> |
 | `LLVM` | `20.1.8` | <https://github.com/llvm/llvm-project/> |
 | `LZMA` | `5.2.5` | <https://tukaani.org/lzma/> |
-| `MANIFOLD` | `v3.2.1` | <https://github.com/elalish/manifold> |
+| `MANIFOLD` | `v3.4.1` | <https://github.com/elalish/manifold> |
 | `MATERIALX` | `1.39.4` | <https://github.com/AcademySoftwareFoundation/MaterialX> |
-| `MESA` | `23.3.0` | <https://www.mesa3d.org/> |
+| `MESHOPTIMIZER` | `1.1` | <https://meshoptimizer.org> |
 | `MINIZIPNG` | `4.0.10` | <https://github.com/zlib-ng/minizip-ng> |
 | `NANOBIND` | `v2.1.0` | <https://github.com/wjakob/nanobind> |
 | `NASM` | `2.15.02` | <https://www.github.com/netwide-assembler/nasm> |
@@ -68,60 +67,60 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `OGG` | `1.3.5` | <https://xiph.org/ogg/> |
 | `OIDN` | `2.4.1` | <https://www.openimagedenoise.org/> |
 | `OPENAL` | `1.23.1` | <https://openal-soft.org/> |
-| `OPENCLHEADERS` | `542d7a8f65ecfd88b38de35d8b10aa67b36b33b2` | <https://github.com/KhronosGroup/OpenCL-Headers> |
+| `OPENCLHEADERS` | `6eabe90aa7b6cff9c67800a2fe25a0cd88d8b749` | <https://github.com/KhronosGroup/OpenCL-Headers> |
 | `OPENCOLORIO` | `2.5.0` | <https://github.com/AcademySoftwareFoundation/OpenColorIO> |
-| `OPENEXR` | `3.4.3` | <https://github.com/AcademySoftwareFoundation/openexr> |
-| `OPENIMAGEIO` | `v3.1.7.0` | <https://github.com/AcademySoftwareFoundation/OpenImageIO> |
+| `OPENEXR` | `3.4.10` | <https://github.com/AcademySoftwareFoundation/openexr> |
+| `OPENIMAGEIO` | `v3.1.12.0` | <https://github.com/AcademySoftwareFoundation/OpenImageIO> |
 | `OPENJPEG` | `2.5.3` | <https://github.com/uclouvain/openjpeg> |
 | `OPENJPH` | `0.25.2` | <https://github.com/aous72/OpenJPH> |
-| `OPENPGL` | `v0.6.0` | <http://www.openpgl.org/> |
+| `OPENPGL` | `v0.7.1` | <http://www.openpgl.org/> |
 | `OPENSUBDIV` | `v3_7_0` | <https://graphics.pixar.com/opensubdiv/docs/intro.html> |
 | `OPENVDB` | `13.0.0` | <http://www.openvdb.org/> |
 | `OPUS` | `1.3.1` | <https://opus-codec.org/> |
-| `OSL` | `1.14.7.0` | <https://github.com/AcademySoftwareFoundation/OpenShadingLanguage/> |
+| `OSL` | `1.15.3.0` | <https://github.com/AcademySoftwareFoundation/OpenShadingLanguage/> |
 | `PARALLEL_HASHMAP` | `8a889d3699b3c09ade435641fb034427f3fd12b6` | <https://github.com/greg7mdp/parallel-hashmap> |
-| `PNG` | `1.6.50` | <http://www.libpng.org/pub/png/libpng.html> |
+| `PNG` | `1.6.58` | <http://www.libpng.org/pub/png/libpng.html> |
 | `POTRACE` | `1.16` | <https://potrace.sourceforge.net/> |
 | `PTHREADS` | `3.0.0` | <https://github.com/fwbuilder/pthreads4w> |
 | `PUGIXML` | `1.10` | <https://pugixml.org/> |
 | `PYBIND11` | `3.0.1` | <https://github.com/pybind/pybind11> |
 | `PYSTRING` | `v1.1.3` | <https://github.com/imageworks/pystring> |
-| `PYTHON` | `3.13.9` | <https://www.python.org/> |
+| `PYTHON` | `3.13.13` | <https://www.python.org/> |
 | `ROBINMAP` | `v1.3.0` | <https://github.com/Tessil/robin-map> |
 | `RUBBERBAND` | `4.0.0` | <https://breakfastquay.com/rubberband/> |
 | `SDL` | `2.28.2` | <https://www.libsdl.org> |
 | `SHADERC_GLSLANG` | `d213562e35573012b6348b2d584457c3704ac09b` | <https://github.com/KhronosGroup/glslang> |
-| `SHADERC_SPIRV_HEADERS` | `01e0577914a75a2569c846778c2f93aa8e6feddd` | <https://github.com/KhronosGroup/SPIRV-Headers> |
-| `SHADERC_SPIRV_TOOLS` | `19042c8921f35f7bec56b9e5c96c5f5691588ca8` | <https://github.com/KhronosGroup/SPIRV-Tools/> |
 | `SHADERC` | `v2025.4` | <https://github.com/google/shaderc> |
 | `SNDFILE` | `1.2.2` | <http://libsndfile.github.io/libsndfile/> |
-| `SPIRV_HEADERS` | `1.4.328` | <https://github.com/KhronosGroup/SPIRV-Headers/> |
-| `SPIRV_REFLECT` | `1.4.309.0` | <https://github.com/KhronosGroup/SPIRV-Reflect> |
+| `SPIRV_HEADERS` | `1.4.341` | <https://github.com/KhronosGroup/SPIRV-Headers/> |
+| `SPIRV_REFLECT` | `1.4.341` | <https://github.com/KhronosGroup/SPIRV-Reflect> |
+| `SPIRV_TOOLS` | `v2026.1` | <https://github.com/KhronosGroup/SPIRV-Tools/> |
 | `SPNAV` | `1.1` | <https://github.com/FreeSpacenav/libspnav> |
-| `SQLITE` | `3.50.4` | <https://www.sqlite.org> |
+| `SQLITE` | `3.51.3` | <https://www.sqlite.org> |
 | `SSE2NEON` | `227cc413fb2d50b2a10073087be96b59d5364aea` | <https://github.com/DLTcollab/sse2neon> |
-| `SSL` | `3.5.2` | <https://www.openssl.org> |
+| `SSL` | `3.5.6` | <https://www.openssl.org> |
 | `TBB` | `v2022.3.0` | <https://software.intel.com/en-us/oneapi/onetbb> |
 | `THEORA` | `1.1.1` | <https://xiph.org/theora/> |
-| `THORVG` | `v1.0-pre31` | <https://www.thorvg.org/> |
-| `TIFF` | `4.7.0` | <http://www.simplesystems.org/libtiff/> |
-| `UNIFIED_MEMORY_FRAMEWORK` | `v0.11.0` | <https://github.com/oneapi-src/unified-memory-framework> |
+| `THORVG` | `v1.0.3` | <https://www.thorvg.org/> |
+| `TIFF` | `4.7.1` | <http://www.simplesystems.org/libtiff/> |
+| `TRACY` | `a64b9a20294d59421a2f57aeca3c6383d8c48169` | <https://github.com/wolfpld/tracy> |
+| `UNIFIED_MEMORY_FRAMEWORK` | `v1.0.0-rc2` | <https://github.com/oneapi-src/unified-memory-framework> |
 | `UNIFIED_RUNTIME` | `d03f19a88e42cb98be9604ff24b61190d1e48727` | <https://github.com/oneapi-src/unified-runtime> |
-| `USD` | `25.08` | <https://openusd.org/> |
-| `VCINTRINSICS` | `4e51b2467104a257c22788e343dafbdde72e28bb` | <https://github.com/intel/vc-intrinsics> |
+| `USD` | `26.03` | <https://openusd.org/> |
+| `VCINTRINSICS` | `60cea7590bd022d95f5cf336ee765033bd114d69` | <https://github.com/intel/vc-intrinsics> |
 | `VORBIS` | `1.3.7` | <https://xiph.org/vorbis/> |
 | `VPX` | `1.15.2` | <https://github.com/webmproject/libvpx> |
-| `VULKAN_HEADERS` | `1.4.328` | <https://github.com/KhronosGroup/Vulkan-Headers> |
-| `VULKAN_LOADER` | `1.4.328` | <https://github.com/KhronosGroup/Vulkan-Loader> |
+| `VULKAN_HEADERS` | `1.4.341` | <https://github.com/KhronosGroup/Vulkan-Headers> |
+| `VULKAN_LOADER` | `1.4.341` | <https://github.com/KhronosGroup/Vulkan-Loader> |
 | `VULKAN_MEMORY_ALLOCATOR` | `3.2.1` | <https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator> |
-| `VULKAN_UTILITY_LIBRARIES` | `1.4.328` | <https://github.com/KhronosGroup/Vulkan-Utility-Libraries> |
+| `VULKAN_UTILITY_LIBRARIES` | `1.4.341` | <https://github.com/KhronosGroup/Vulkan-Utility-Libraries> |
 | `WAYLAND` | `1.24.0` | <https://gitlab.freedesktop.org/wayland/wayland> |
 | `WAYLAND_WESTON` | `14.0.2` | <https://gitlab.freedesktop.org/wayland/weston> |
 | `WEBP` | `1.6.0` | <https://developers.google.com/speed/webp> |
 | `WL_PROTOCOLS` | `1.44` | <https://gitlab.freedesktop.org/wayland/wayland-protocols> |
 | `X264` | `35fe20d1ba49918ec739a5b068c208ca82f977f7` | <https://www.videolan.org/developers/x264.html> |
-| `X265` | `3cf6c1e53037eb9e198860365712e1bafb22f7c6` | <https://www.videolan.org/developers/x265.html> |
-| `XML2` | `2.14.5` | <https://gitlab.gnome.org/GNOME/libxml2> |
+| `X265` | `4.1` | <https://www.videolan.org/developers/x265.html> |
+| `XML2` | `2.14.6` | <https://gitlab.gnome.org/GNOME/libxml2> |
 | `XR_OPENXR_SDK` | `1.1.53` | <https://khronos.org/openxr/> |
 | `YAMLCPP` | `0.8.0` | <https://www.github.com/jbeder/yaml-cpp> |
 | `ZLIB` | `1.3.1` | <https://zlib.net> |
@@ -408,14 +407,6 @@ These are auto generated basic dependency lists for each library.
    └── vorbis
 ```
 ```
-└── mesa
-   ├── expat
-   ├── llvm
-   ├── python_site_packages
-   ├── zlib
-   └── zstd
-```
-```
 └── wayland_protocols
    ├── python_site_packages
    └── wayland
@@ -437,12 +428,16 @@ These are auto generated basic dependency lists for each library.
 └── shaderc
    ├── python
    ├── shaderc_glslang
-   ├── shaderc_spirv_headers
-   └── shaderc_spirv_tools
+   ├── spirv_headers
+   └── spirv_tools
 ```
 ```
 └── vulkan_utility_libraries
    └── vulkan_headers
+```
+```
+└── spirv_tools
+   └── spirv_headers
 ```
 ```
 └── vulkan_loader
@@ -484,6 +479,7 @@ haru
 xr_openxr_sdk
 gmp
 spnav
-libglu
+meshoptimizer
+tracy
 ```
 

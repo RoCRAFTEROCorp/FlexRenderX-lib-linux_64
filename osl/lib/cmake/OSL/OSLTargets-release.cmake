@@ -8,42 +8,42 @@ set(CMAKE_IMPORT_FILE_VERSION 1)
 # Import target "OSL::oslcomp" for configuration "Release"
 set_property(TARGET OSL::oslcomp APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)
 set_target_properties(OSL::oslcomp PROPERTIES
-  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslcomp.so.1.14.7"
-  IMPORTED_SONAME_RELEASE "liboslcomp.so.1.14"
+  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslcomp.so.1.15.3"
+  IMPORTED_SONAME_RELEASE "liboslcomp.so.1.15"
   )
 
 list(APPEND _cmake_import_check_targets OSL::oslcomp )
-list(APPEND _cmake_import_check_files_for_OSL::oslcomp "${_IMPORT_PREFIX}/lib/liboslcomp.so.1.14.7" )
+list(APPEND _cmake_import_check_files_for_OSL::oslcomp "${_IMPORT_PREFIX}/lib/liboslcomp.so.1.15.3" )
 
 # Import target "OSL::oslquery" for configuration "Release"
 set_property(TARGET OSL::oslquery APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)
 set_target_properties(OSL::oslquery PROPERTIES
-  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslquery.so.1.14.7"
-  IMPORTED_SONAME_RELEASE "liboslquery.so.1.14"
+  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslquery.so.1.15.3"
+  IMPORTED_SONAME_RELEASE "liboslquery.so.1.15"
   )
 
 list(APPEND _cmake_import_check_targets OSL::oslquery )
-list(APPEND _cmake_import_check_files_for_OSL::oslquery "${_IMPORT_PREFIX}/lib/liboslquery.so.1.14.7" )
+list(APPEND _cmake_import_check_files_for_OSL::oslquery "${_IMPORT_PREFIX}/lib/liboslquery.so.1.15.3" )
 
 # Import target "OSL::oslexec" for configuration "Release"
 set_property(TARGET OSL::oslexec APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)
 set_target_properties(OSL::oslexec PROPERTIES
-  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslexec.so.1.14.7"
-  IMPORTED_SONAME_RELEASE "liboslexec.so.1.14"
+  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslexec.so.1.15.3"
+  IMPORTED_SONAME_RELEASE "liboslexec.so.1.15"
   )
 
 list(APPEND _cmake_import_check_targets OSL::oslexec )
-list(APPEND _cmake_import_check_files_for_OSL::oslexec "${_IMPORT_PREFIX}/lib/liboslexec.so.1.14.7" )
+list(APPEND _cmake_import_check_files_for_OSL::oslexec "${_IMPORT_PREFIX}/lib/liboslexec.so.1.15.3" )
 
 # Import target "OSL::oslnoise" for configuration "Release"
 set_property(TARGET OSL::oslnoise APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)
 set_target_properties(OSL::oslnoise PROPERTIES
-  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslnoise.so.1.14.7"
-  IMPORTED_SONAME_RELEASE "liboslnoise.so.1.14"
+  IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/lib/liboslnoise.so.1.15.3"
+  IMPORTED_SONAME_RELEASE "liboslnoise.so.1.15"
   )
 
 list(APPEND _cmake_import_check_targets OSL::oslnoise )
-list(APPEND _cmake_import_check_files_for_OSL::oslnoise "${_IMPORT_PREFIX}/lib/liboslnoise.so.1.14.7" )
+list(APPEND _cmake_import_check_files_for_OSL::oslnoise "${_IMPORT_PREFIX}/lib/liboslnoise.so.1.15.3" )
 
 # Import target "OSL::oslc" for configuration "Release"
 set_property(TARGET OSL::oslc APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)

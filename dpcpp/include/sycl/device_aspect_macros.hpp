@@ -685,3 +685,27 @@
 #define __SYCL_ANY_DEVICE_HAS_ext_oneapi_async_memory_alloc__ 0
 #endif
 
+// __SYCL_ASPECT(ext_intel_device_info_luid, 88)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_intel_device_info_luid__
+#define __SYCL_ALL_DEVICES_HAVE_ext_intel_device_info_luid__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_intel_device_info_luid__
+#define __SYCL_ANY_DEVICE_HAS_ext_intel_device_info_luid__ 0
+#endif
+
+// __SYCL_ASPECT(ext_intel_device_info_node_mask, 89)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_intel_device_info_node_mask__
+#define __SYCL_ALL_DEVICES_HAVE_ext_intel_device_info_node_mask__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_intel_device_info_node_mask__
+#define __SYCL_ANY_DEVICE_HAS_ext_intel_device_info_node_mask__ 0
+#endif
+
+// __SYCL_ASPECT(ext_oneapi_exportable_device_mem, 90)
+#ifndef __SYCL_ALL_DEVICES_HAVE_ext_oneapi_exportable_device_mem__
+#define __SYCL_ALL_DEVICES_HAVE_ext_oneapi_exportable_device_mem__ 0
+#endif
+#ifndef __SYCL_ANY_DEVICE_HAS_ext_oneapi_exportable_device_mem__
+#define __SYCL_ANY_DEVICE_HAS_ext_oneapi_exportable_device_mem__ 0
+#endif
+

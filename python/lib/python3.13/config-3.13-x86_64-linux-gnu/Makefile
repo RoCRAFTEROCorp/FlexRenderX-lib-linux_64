@@ -48,7 +48,7 @@ LIBPYTHON=
 GITVERSION=	
 GITTAG=		
 GITBRANCH=	
-PGO_PROF_GEN_FLAG=-fprofile-generate
+PGO_PROF_GEN_FLAG=-fprofile-generate -fprofile-update=atomic
 PGO_PROF_USE_FLAG=-fprofile-use -fprofile-correction
 LLVM_PROF_MERGER=true
 LLVM_PROF_FILE=
@@ -375,7 +375,7 @@ EXEMODE=	755
 FILEMODE=	644
 
 # configure script arguments
-CONFIG_ARGS=	 '--prefix=/home/builder/build_linux/deps_x64/Release/python' '--with-pkg-config=yes' '--enable-loadable-sqlite-extensions' '--disable-test-modules' '--disable-optimizations' 'PKG_CONFIG=pkg-config --static' 'PKG_CONFIG_PATH=/home/builder/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib64/pkgconfig:/home/builder/build_linux/deps_x64/Release/lzma/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/zlib/share/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/zlib/lib  ' 'CPPFLAGS=-fPIC ' 'BZIP2_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/home/builder/build_linux/deps_x64/Release/bzip2/lib/libbz2.a'
+CONFIG_ARGS=	 '--prefix=/home/builder/build_linux/deps_x64/Release/python' '--with-pkg-config=yes' '--enable-loadable-sqlite-extensions' '--disable-test-modules' '--disable-optimizations' 'PKG_CONFIG=pkg-config --static' 'PKG_CONFIG_PATH=/home/builder/build_linux/deps_x64/Release/ffi/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/sqlite/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/ssl/lib64/pkgconfig:/home/builder/build_linux/deps_x64/Release/lzma/lib/pkgconfig:/home/builder/build_linux/deps_x64/Release/zlib/share/pkgconfig' 'CFLAGS=-fPIC ' 'LDFLAGS=-L/home/builder/build_linux/deps_x64/Release/zlib/lib  ' 'CPPFLAGS=-fPIC ' 'TCLTK_CFLAGS="--non-existing-flag"' 'BZIP2_CFLAGS=-I/home/builder/build_linux/deps_x64/Release/bzip2/include' 'BZIP2_LIBS=/home/builder/build_linux/deps_x64/Release/bzip2/lib/libbz2.a'
 
 
 # Subdirectories with code
@@ -871,7 +871,7 @@ check-app-store-compliance:
 
 # Profile generation build must start from a clean tree.
 profile-clean-stamp:
-	$(MAKE) clean
+	$(MAKE) clean-profile
 	touch $@
 
 # Compile with profile generation enabled.
@@ -3113,7 +3113,6 @@ clean-retain-profile: pycremoval
 	-rm -rf Python/deepfreeze
 	-rm -f Python/frozen_modules/*.h
 	-rm -f Python/frozen_modules/MANIFEST
-	-rm -f jit_stencils.h
 	-find build -type f -a ! -name '*.gc??' -exec rm -f {} ';'
 	-rm -f Include/pydtrace_probes.h
 	-rm -f profile-gen-stamp
@@ -3132,12 +3131,20 @@ profile-removal:
 	rm -f profile-run-stamp
 	rm -f profile-bolt-stamp
 
-.PHONY: clean
-clean: clean-retain-profile clean-bolt
+.PHONY: clean-profile
+clean-profile: clean-retain-profile clean-bolt
 	@if test build_all = profile-opt -o build_all = bolt-opt; then \
 		rm -f profile-gen-stamp profile-clean-stamp; \
 		$(MAKE) profile-removal; \
 	fi
+
+# gh-141808: The JIT stencils are deliberately kept in clean-profile
+.PHONY: clean-jit-stencils
+clean-jit-stencils:
+	-rm -f jit_stencils*.h
+
+.PHONY: clean
+clean: clean-profile clean-jit-stencils
 
 .PHONY: clobber
 clobber: clean
@@ -3185,6 +3192,11 @@ check-c-globals:
 	$(PYTHON_FOR_REGEN) $(srcdir)/Tools/c-analyzer/check-c-globals.py \
 		--format summary \
 		--traceback
+
+# Check for undocumented C APIs.
+.PHONY: check-c-api-docs
+check-c-api-docs:
+	$(PYTHON_FOR_REGEN) $(srcdir)/Tools/check-c-api-docs/main.py
 
 # Find files with funny names
 .PHONY: funny
