@@ -106,7 +106,6 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `TIFF` | `4.7.1` | <http://www.simplesystems.org/libtiff/> |
 | `TRACY` | `a64b9a20294d59421a2f57aeca3c6383d8c48169` | <https://github.com/wolfpld/tracy> |
 | `UNIFIED_MEMORY_FRAMEWORK` | `v1.0.0-rc2` | <https://github.com/oneapi-src/unified-memory-framework> |
-| `UNIFIED_RUNTIME` | `d03f19a88e42cb98be9604ff24b61190d1e48727` | <https://github.com/oneapi-src/unified-runtime> |
 | `USD` | `26.03` | <https://openusd.org/> |
 | `VCINTRINSICS` | `60cea7590bd022d95f5cf336ee765033bd114d69` | <https://github.com/intel/vc-intrinsics> |
 | `VORBIS` | `1.3.7` | <https://xiph.org/vorbis/> |
@@ -284,7 +283,6 @@ These are auto generated basic dependency lists for each library.
    ├── python
    ├── python_site_packages
    ├── unifiedmemoryframework
-   ├── unifiedruntime
    ├── vcintrinsics
    └── zstd
 ```
