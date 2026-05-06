@@ -56,9 +56,10 @@ if(_IMPORT_PREFIX STREQUAL "/")
 endif()
 
 # Create imported target meshoptimizer::meshoptimizer
-add_library(meshoptimizer::meshoptimizer STATIC IMPORTED)
+add_library(meshoptimizer::meshoptimizer SHARED IMPORTED)
 
 set_target_properties(meshoptimizer::meshoptimizer PROPERTIES
+  INTERFACE_COMPILE_DEFINITIONS "MESHOPTIMIZER_API=__attribute__((visibility(\"default\")));MESHOPTIMIZER_ALLOC_EXPORT"
   INTERFACE_INCLUDE_DIRECTORIES "${_IMPORT_PREFIX}/include"
 )
 

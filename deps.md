@@ -20,6 +20,7 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `DEFLATE` | `1.18` | <https://github.com/ebiggers/libdeflate> |
 | `DPCPP_SPIRV_HEADERS` | `c9aad99f9276817f18f72a4696239237c83cb775` | <https://github.com/KhronosGroup/SPIRV-Headers> |
 | `DPCPP` | `v6.3.0` | <https://github.com/intel/llvm#oneapi-dpc-compiler> |
+| `DRACO` | `1.5.7` | <https://google.github.io/draco/> |
 | `EIGEN` | `8a1083e9bf41b91fdea6546681f806154efdc25a` | <http://eigen.tuxfamily.org> |
 | `EMBREE` | `4.4.1` | <https://github.com/RenderKit/embree> |
 | `EMHASH` | `3ba9abdfdc2e0430fcc2fd8993cad31945b6a02b` | <https://github.com/ktprime/emhash> |
@@ -88,7 +89,7 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `PYTHON` | `3.13.13` | <https://www.python.org/> |
 | `ROBINMAP` | `v1.3.0` | <https://github.com/Tessil/robin-map> |
 | `RUBBERBAND` | `4.0.0` | <https://breakfastquay.com/rubberband/> |
-| `SDL` | `2.28.2` | <https://www.libsdl.org> |
+| `SDL` | `3.4.2` | <https://www.libsdl.org> |
 | `SHADERC_GLSLANG` | `d213562e35573012b6348b2d584457c3704ac09b` | <https://github.com/KhronosGroup/glslang> |
 | `SHADERC` | `v2025.4` | <https://github.com/google/shaderc> |
 | `SNDFILE` | `1.2.2` | <http://libsndfile.github.io/libsndfile/> |
@@ -479,6 +480,7 @@ haru
 xr_openxr_sdk
 gmp
 spnav
+draco
 meshoptimizer
 tracy
 ```
