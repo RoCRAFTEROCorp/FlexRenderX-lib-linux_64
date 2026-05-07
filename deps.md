@@ -71,7 +71,7 @@ NOTE: Some libraries listed here might not be relevant for your platform.
 | `OPENCLHEADERS` | `6eabe90aa7b6cff9c67800a2fe25a0cd88d8b749` | <https://github.com/KhronosGroup/OpenCL-Headers> |
 | `OPENCOLORIO` | `2.5.0` | <https://github.com/AcademySoftwareFoundation/OpenColorIO> |
 | `OPENEXR` | `3.4.10` | <https://github.com/AcademySoftwareFoundation/openexr> |
-| `OPENIMAGEIO` | `v3.1.12.0` | <https://github.com/AcademySoftwareFoundation/OpenImageIO> |
+| `OPENIMAGEIO` | `v3.1.13.1` | <https://github.com/AcademySoftwareFoundation/OpenImageIO> |
 | `OPENJPEG` | `2.5.3` | <https://github.com/uclouvain/openjpeg> |
 | `OPENJPH` | `0.25.2` | <https://github.com/aous72/OpenJPH> |
 | `OPENPGL` | `v0.7.1` | <http://www.openpgl.org/> |

@@ -44,8 +44,8 @@
 //
 #define OIIO_VERSION_MAJOR 3
 #define OIIO_VERSION_MINOR 1
-#define OIIO_VERSION_PATCH 12
-#define OIIO_VERSION_TWEAK 0
+#define OIIO_VERSION_PATCH 13
+#define OIIO_VERSION_TWEAK 1
 #define OIIO_VERSION_RELEASE_TYPE 
 
 // Preprocessor utility: stringize
